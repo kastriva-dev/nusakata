@@ -310,7 +310,7 @@ export default function Home() {
           </section>
           <div className="character-caption" aria-hidden="true">
             <img src="/assets/branding/mascot/kata-wave.png" alt="" />
-            <span>Hai! Aku <strong>Kata</strong> 👋<small>Ayo belajar bersama!</small></span>
+            <span>Halo! Aku <strong>Nusa</strong> 👋<small>Ayo belajar bersama!</small></span>
           </div>
         </main>
       )}
