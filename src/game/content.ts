@@ -41,6 +41,8 @@ export interface GameSnapshot {
   progress: ProgressData;
 }
 
+const QUESTIONS_PER_LEVEL = 15;
+
 export type GameAction =
   | { type: "show-modes" }
   | { type: "home" }
@@ -245,7 +247,7 @@ export const INITIAL_SNAPSHOT: GameSnapshot = {
   level: 1,
   question: EMPTY_QUESTION,
   questionIndex: 0,
-  totalQuestions: 5,
+  totalQuestions: QUESTIONS_PER_LEVEL,
   hearts: 3,
   correctAnswers: 0,
   runStars: 0,
@@ -277,11 +279,50 @@ function shuffle<T>(items: T[], random: () => number): T[] {
 
 export function makeRound(mode: GameMode, level?: number): Question[] {
   const random = mulberry32((Date.now() ^ mode.length * 7919) >>> 0);
-  const bank = level === undefined ? BANK[mode] : getLesson(level).questions;
-  return shuffle(bank, random).slice(0, 5).map((q) => {
+  const isAlphabetLevel = mode === "huruf" && level !== undefined && level >= 1 && level <= LETTERS.length;
+  let bank = level === undefined ? BANK[mode] : getLesson(level).questions;
+
+  if (isAlphabetLevel) {
+    const learnedLessons = shuffle(LESSONS.slice(0, level), random);
+    const pools = learnedLessons.map((lesson) => ({ lesson, questions: shuffle(lesson.questions, random), cursor: 0 }));
+    bank = [];
+    while (bank.length < QUESTIONS_PER_LEVEL) {
+      for (const pool of pools) {
+        if (bank.length >= QUESTIONS_PER_LEVEL) break;
+        if (pool.cursor >= pool.questions.length) {
+          pool.questions = shuffle(pool.lesson.questions, random);
+          pool.cursor = 0;
+        }
+        bank.push(pool.questions[pool.cursor++]);
+      }
+    }
+  } else {
+    const shuffledBank = shuffle(bank, random);
+    bank = Array.from({ length: QUESTIONS_PER_LEVEL }, (_, index) => shuffledBank[index % shuffledBank.length]);
+  }
+
+  return shuffle(bank, random).map((q) => {
     const correctOption = q.options[q.correct];
-    const options = shuffle(q.options, random);
-    return { ...q, options, correct: options.indexOf(correctOption) };
+    let optionBank = q.options;
+    if (isAlphabetLevel && level !== undefined) {
+      const isLowercaseAnswer = correctOption.label === correctOption.label.toLowerCase();
+      const knownLetters = LETTERS.slice(0, level).map(([letter]) => isLowercaseAnswer ? letter.toLowerCase() : letter);
+      const optionLetters = knownLetters.slice();
+      for (let index = level; optionLetters.length < 3 && index < LETTERS.length; index++) {
+        const [letter] = LETTERS[index];
+        optionLetters.push(isLowercaseAnswer ? letter.toLowerCase() : letter);
+      }
+      optionBank = shuffle(optionLetters.filter((label) => label !== correctOption.label), random)
+        .slice(0, 2)
+        .concat(correctOption.label)
+        .map(text);
+    }
+    const options = shuffle(optionBank, random);
+    return {
+      ...q,
+      options,
+      correct: options.findIndex((option) => option.label === correctOption.label && option.emoji === correctOption.emoji),
+    };
   });
 }
 

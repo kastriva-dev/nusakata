@@ -185,7 +185,7 @@ export default function Home() {
                 )
               })}
             </div>
-            <p className="curriculum-note">Setiap level berisi 5 soal. Jawab dengan tenang; kalau salah, Kata akan membantu menunjukkan jawabannya.</p>
+            <p className="curriculum-note">Setiap level berisi 15 soal. Di level huruf, soal mengulang huruf yang sudah dipelajari secara acak.</p>
             <div className="mode-footer">
               <span><Star size={17} fill="currentColor" /> {game.progress.totalStars} bintang terkumpul</span>
               <button className="text-button" onClick={() => setHelpOpen(true)}><img className="menu-icon-small" src="/assets/branding/icons/menu-help.svg" alt="" /> Cara bermain</button>
@@ -301,9 +301,9 @@ export default function Home() {
             <span className="section-kicker">CARA BERMAIN</span>
             <h2 id="help-title">Tiga langkah kecil</h2>
             <ol className="help-steps">
-              <li><span>1</span><div><strong>Baca atau dengarkan</strong><p>Lihat soal di atas. Tekan <b>Dengar</b> untuk mendengar panduan suara.</p></div></li>
+              <li><span>1</span><div><strong>Baca atau dengarkan</strong><p>Soal dibacakan otomatis. Tekan <b>Ulangi suara</b> jika ingin mendengarnya lagi.</p></div></li>
               <li><span>2</span><div><strong>Pilih portal jawaban</strong><p>Klik atau sentuh kartu jawaban. Bisa juga tekan angka 1, 2, atau 3.</p></div></li>
-              <li><span>3</span><div><strong>Kumpulkan bintang</strong><p>Jawab 5 soal. Jika salah, kamu akan melihat jawaban yang benar.</p></div></li>
+              <li><span>3</span><div><strong>Kumpulkan bintang</strong><p>Jawab 15 soal. Jika salah, kamu akan melihat jawaban yang benar.</p></div></li>
             </ol>
             <div className="keyboard-help"><Keyboard size={22} /><span><b>← →</b> memilih &nbsp; <b>Enter</b> menjawab &nbsp; <b>Esc</b> jeda</span></div>
             <button className="primary-button" onClick={() => setHelpOpen(false)}>Siap Belajar! <Check size={20} /></button>
