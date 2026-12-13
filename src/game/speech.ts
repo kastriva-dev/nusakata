@@ -8,9 +8,29 @@ const SPEECH_MANIFEST_URL = `${import.meta.env.BASE_URL}audio/manifest.json`;
 export type SpeechRate = typeof SPEECH_RATES[number];
 
 let activeAudio: HTMLAudioElement | null = null;
-let manifestPromise: Promise<Record<string, string | string[]>> | null = null;
+let audioManifest: Record<string, string | string[]> | null = null;
+let manifestPromise: Promise<Record<string, string | string[]> | null> | null = null;
 let activeAudioResolver: (() => void) | null = null;
 let playbackId = 0;
+
+function loadAudioManifest(): Promise<Record<string, string | string[]> | null> {
+  manifestPromise ??= fetch(SPEECH_MANIFEST_URL)
+    .then(async (response) => {
+      if (!response.ok) return null;
+      audioManifest = await response.json() as Record<string, string | string[]>;
+      return audioManifest;
+    })
+    .catch(() => null);
+  return manifestPromise;
+}
+
+// Load the lookup table before the learner taps Start, so the first audio.play()
+// can run directly in the tap handler on mobile browsers.
+void loadAudioManifest();
+
+export function prepareIndonesianSpeech(): Promise<boolean> {
+  return loadAudioManifest().then((manifest) => Boolean(manifest));
+}
 
 export function getIndonesianVoices(): SpeechSynthesisVoice[] {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
@@ -69,12 +89,8 @@ export function setCountingAnswerReadPreference(shouldRead: boolean): void {
   }
 }
 
-async function getBundledAudioUrls(text: string): Promise<string[] | null> {
-  manifestPromise ??= fetch(SPEECH_MANIFEST_URL)
-    .then((response) => response.ok ? response.json() as Promise<Record<string, string | string[]>> : {})
-    .catch(() => ({}));
-  const manifest = await manifestPromise;
-  const entry = manifest[text];
+function getBundledAudioUrls(text: string): string[] | null {
+  const entry = audioManifest?.[text];
   if (!entry) return null;
   return (Array.isArray(entry) ? entry : [entry]).map((file) => `${import.meta.env.BASE_URL}audio/${file}`);
 }
@@ -113,45 +129,60 @@ function speakWithSystemVoice(text: string, voice: SpeechSynthesisVoice): Promis
   });
 }
 
-async function speakWithBundledAudio(text: string, systemFallback?: SpeechSynthesisVoice): Promise<void> {
+function playAudioFromUrl(url: string): Promise<boolean> {
+  const audio = new Audio(url);
+  audio.preload = "auto";
+  audio.playbackRate = getSpeechRatePreference();
+  activeAudio = audio;
+  return new Promise<boolean>((resolve) => {
+    let settled = false;
+    const finish = (success: boolean) => {
+      if (settled) return;
+      settled = true;
+      audio.removeEventListener("ended", onEnded);
+      audio.removeEventListener("error", onError);
+      if (activeAudio === audio) activeAudio = null;
+      activeAudioResolver = null;
+      resolve(success);
+    };
+    const onEnded = () => finish(true);
+    const onError = () => finish(false);
+    activeAudioResolver = () => finish(false);
+    audio.addEventListener("ended", onEnded, { once: true });
+    audio.addEventListener("error", onError, { once: true });
+    // Call play immediately; mobile Safari and some Android browsers require
+    // this call to happen in the same user gesture that started the question.
+    try {
+      audio.play().catch(onError);
+    } catch {
+      onError();
+    }
+  });
+}
+
+function speakWithBundledAudio(text: string, systemFallback?: SpeechSynthesisVoice): Promise<void> {
   stopIndonesianSpeech();
   const currentPlaybackId = playbackId;
-  const urls = await getBundledAudioUrls(text);
-  if (currentPlaybackId !== playbackId) return;
+  const urls = getBundledAudioUrls(text);
   if (!urls) {
     if (systemFallback) return speakWithSystemVoice(text, systemFallback);
-    return;
+    return Promise.resolve();
   }
-  for (const url of urls) {
+  const speakNext = async (index: number): Promise<void> => {
+    if (currentPlaybackId !== playbackId || index >= urls.length) return;
+    const played = await playAudioFromUrl(urls[index]);
     if (currentPlaybackId !== playbackId) return;
-    const audio = new Audio(url);
-    audio.preload = "auto";
-    audio.playbackRate = getSpeechRatePreference();
-    activeAudio = audio;
-    const played = await new Promise<boolean>((resolve) => {
-      let settled = false;
-      const finish = (success: boolean) => {
-        if (settled) return;
-        settled = true;
-        audio.removeEventListener("ended", onEnded);
-        audio.removeEventListener("error", onError);
-        if (activeAudio === audio) activeAudio = null;
-        activeAudioResolver = null;
-        resolve(success);
-      };
-      const onEnded = () => finish(true);
-      const onError = () => finish(false);
-      activeAudioResolver = () => finish(false);
-      audio.addEventListener("ended", onEnded, { once: true });
-      audio.addEventListener("error", onError, { once: true });
-      audio.play().catch(onError);
-    });
     if (!played) {
-      if (systemFallback && currentPlaybackId === playbackId) return speakWithSystemVoice(text, systemFallback);
+      if (systemFallback) return speakWithSystemVoice(text, systemFallback);
       return;
     }
-    if (urls.length > 1) await new Promise((resolve) => window.setTimeout(resolve, 100));
-  }
+    if (index + 1 < urls.length) {
+      await new Promise((resolve) => window.setTimeout(resolve, 100));
+      return speakNext(index + 1);
+    }
+  };
+  // Start the first clip synchronously before yielding to any promise.
+  return speakNext(0);
 }
 
 export function speakIndonesian(text: string, muted = false): Promise<void> {

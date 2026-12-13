@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { startGame, stopGame, sendGameAction } from '@/game/boot'
 import { COUNTING_LESSONS, CURRICULUM_CHAPTERS, getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
-import { BUNDLED_INDONESIAN_VOICE_URI, getCountingAnswerReadPreference, getIndonesianVoices, getPreferredIndonesianVoiceURI, getSpeechRatePreference, setCountingAnswerReadPreference, setPreferredIndonesianVoiceURI, setSpeechRatePreference, speakIndonesian, type SpeechRate } from '@/game/speech'
+import { BUNDLED_INDONESIAN_VOICE_URI, getCountingAnswerReadPreference, getIndonesianVoices, getPreferredIndonesianVoiceURI, getSpeechRatePreference, prepareIndonesianSpeech, setCountingAnswerReadPreference, setPreferredIndonesianVoiceURI, setSpeechRatePreference, speakIndonesian, type SpeechRate } from '@/game/speech'
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -65,6 +65,8 @@ export default function Home() {
   const [indonesianVoices, setIndonesianVoices] = useState<SpeechSynthesisVoice[]>([])
   const [selectedVoiceURI, setSelectedVoiceURI] = useState('')
   const [speechRate, setSpeechRate] = useState<SpeechRate>(getSpeechRatePreference)
+  const [speechAssetsReady, setSpeechAssetsReady] = useState(false)
+  const [speechAssetsAvailable, setSpeechAssetsAvailable] = useState(false)
   const [countingReadsAnswer, setCountingReadsAnswer] = useState(getCountingAnswerReadPreference)
   const [openChapters, setOpenChapters] = useState<number[]>([])
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
@@ -84,6 +86,10 @@ export default function Home() {
     }
 
     refreshVoices()
+    void prepareIndonesianSpeech().then((available) => {
+      setSpeechAssetsAvailable(available)
+      setSpeechAssetsReady(true)
+    })
     const synthesis = 'speechSynthesis' in window ? window.speechSynthesis : null
     const refreshVoicesOnReturn = () => {
       if (!document.hidden) refreshVoices()
@@ -259,7 +265,7 @@ export default function Home() {
                       <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}</option>
                     ))}
                   </select>
-                  <button type="button" className="speech-preview" onClick={() => speakIndonesian('Halo! Ayo belajar membaca bersama NusaKata.', game.muted)} disabled={game.muted} aria-label="Dengarkan contoh suara">
+                  <button type="button" className="speech-preview" onClick={() => speakIndonesian('Halo! Ayo belajar membaca bersama NusaKata.', game.muted)} disabled={game.muted || !speechAssetsReady} aria-label="Dengarkan contoh suara">
                     <Volume2 size={18} /> Coba
                   </button>
                 </div>
@@ -275,12 +281,18 @@ export default function Home() {
                     <option value={1}>Lebih cepat</option>
                   </select>
                 </label>
-                <span className="speech-muted-hint">Suara Andika sudah tersimpan di game, gratis, dan dapat dipakai tanpa memasang TTS. Pilih suara perangkat jika ingin menggunakannya.</span>
+                <span className="speech-muted-hint">
+                  {!speechAssetsReady
+                    ? 'Menyiapkan audio Bahasa Indonesia…'
+                    : speechAssetsAvailable
+                      ? 'Suara Andika sudah tersimpan di game, gratis, dan dapat dipakai tanpa memasang TTS. Pilih suara perangkat jika ingin menggunakannya.'
+                      : 'Audio bawaan belum termuat. Muat ulang halaman saat tersambung ke internet, lalu coba lagi.'}
+                </span>
                 {game.muted && <span className="speech-muted-hint">Suara sedang dimatikan. Nyalakan ikon speaker di pojok layar untuk mendengar.</span>}
               </div>
             </div>
-            <button className="primary-button hero-button" onClick={() => sendGameAction({ type: 'show-modes' })}>
-              Mulai Petualangan <img className="menu-icon-start" src="/assets/branding/icons/menu-play.svg" alt="" />
+            <button className="primary-button hero-button" onClick={() => sendGameAction({ type: 'show-modes' })} disabled={!speechAssetsReady}>
+              {speechAssetsReady ? 'Mulai Petualangan' : 'Menyiapkan suara…'} <img className="menu-icon-start" src="/assets/branding/icons/menu-play.svg" alt="" />
             </button>
             <button className="text-button" onClick={() => setHelpOpen(true)}>
               <img className="menu-icon-small" src="/assets/branding/icons/menu-help.svg" alt="" /> Cara bermain
