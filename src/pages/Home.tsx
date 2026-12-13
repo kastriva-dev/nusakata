@@ -199,8 +199,8 @@ export default function Home() {
           <section className={`question-card question-card--${game.mode}`}>
             <div className="question-card__topline">
               <span className="question-mode" style={{ backgroundColor: info.color }}>Level {game.level} · {lesson.title}</span>
-              <button className="listen-button" onClick={() => sendGameAction({ type: 'speak' })} disabled={game.muted} title={game.muted ? 'Nyalakan suara untuk mendengar' : 'Dengarkan soal'}>
-                <Volume2 size={18} /> Dengar
+              <button className="listen-button" onClick={() => sendGameAction({ type: 'speak' })} disabled={game.muted} title={game.muted ? 'Nyalakan suara untuk mendengar' : 'Ulangi bacaan soal'}>
+                <Volume2 size={18} /> Ulangi suara
               </button>
             </div>
             <p>{game.question.prompt}</p>

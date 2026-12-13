@@ -117,6 +117,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     world.setQuestion(questions[0]);
     audio.sfx("ui");
     audio.startMusic();
+    speak(snapshot.question.spoken);
     emit();
   };
 
@@ -190,6 +191,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     world.setSelection(1);
     world.setQuestion(snapshot.question);
     audio.sfx("pickup");
+    speak(snapshot.question.spoken);
     emit();
   };
 

@@ -104,6 +104,15 @@ for (const exe of [null, ...CANDIDATES]) {
 }
 if (!browser) fail("no usable browser found (playwright bundled/chrome/chromium all unavailable)");
 const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
+await page.addInitScript(() => {
+  window.__nusaSpeechCapture = [];
+  if (!window.speechSynthesis) return;
+  Object.defineProperty(window.speechSynthesis, "speak", {
+    configurable: true,
+    value: (utterance) => window.__nusaSpeechCapture.push(utterance.text),
+  });
+  Object.defineProperty(window.speechSynthesis, "cancel", { configurable: true, value: () => {} });
+});
 
 const consoleErrors = [];
 page.on("console", (m) => { if (m.type() === "error") consoleErrors.push(m.text()); });
@@ -262,6 +271,14 @@ await page.screenshot({ path: join(SHOTS, "06-levels.png") });
 await page.getByRole("button", { name: "Mulai level 1: Huruf A" }).click();
 await page.waitForFunction(() => window.__nusaState?.().phase === "playing");
 await page.waitForTimeout(400);
+const firstSpeech = await page.evaluate(() => ({
+  supported: !!window.speechSynthesis,
+  spoken: window.__nusaSpeechCapture || [],
+  expected: window.__nusaState?.().question.spoken,
+}));
+if (firstSpeech.supported && (firstSpeech.spoken.length !== 1 || firstSpeech.spoken[0] !== firstSpeech.expected)) {
+  fail(`first question was not read automatically: ${JSON.stringify(firstSpeech)}`);
+}
 
 // 3) Direction assertions: pressing W must move forward (moving in the z-decreasing direction), pressing D must move right (x increasing)
 async function playerPos() {
@@ -301,6 +318,14 @@ for (let question = 0; question < 5; question++) {
     const state = window.__nusaState?.();
     return state?.phase === "victory" || (state?.questionIndex > previousIndex && state?.feedback === "idle");
   }, before.questionIndex, { timeout: 15000 });
+  const after = await page.evaluate(() => ({
+    state: window.__nusaState?.(),
+    spoken: window.__nusaSpeechCapture || [],
+  }));
+  const expectedCount = question < 4 ? question + 2 : 5;
+  if (firstSpeech.supported && (after.spoken.length !== expectedCount || (question < 4 && after.spoken.at(-1) !== after.state?.question.spoken))) {
+    fail(`question ${question + 2} was not read automatically: ${JSON.stringify({ count: after.spoken.length, expectedCount, question: after.state?.question.spoken })}`);
+  }
 }
 const result = await page.evaluate(() => window.__nusaState?.());
 if (result?.phase !== "victory" || result.correctAnswers !== 5 || !result.progress.completedLevels.includes(1)) {
@@ -318,4 +343,4 @@ if (consoleErrors.length) fail(`${consoleErrors.length} console error(s): ${cons
 
 await browser.close();
 server.close();
-console.log("VERIFY OK: render, branding, responsive title, 52 levels, answer/reward/progress, direction, pause, and console all passed; screenshots in verification-shots/");
+console.log("VERIFY OK: render, automatic question speech, branding, responsive title, 52 levels, answer/reward/progress, direction, pause, and console all passed; screenshots in verification-shots/");
