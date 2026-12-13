@@ -3,6 +3,7 @@ import { GameLoop } from "./engine";
 import { Input } from "./input";
 import { AudioSystem } from "./audio";
 import { NusaWorld } from "./world";
+import { speakIndonesian } from "./speech";
 import {
   INITIAL_SNAPSHOT,
   getLesson,
@@ -71,16 +72,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
   };
 
   const speak = (text: string) => {
-    if (snapshot.muted || !("speechSynthesis" in window)) return;
-    window.speechSynthesis.cancel();
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = "id-ID";
-    utterance.rate = 0.82;
-    utterance.pitch = 1.08;
-    const voices = window.speechSynthesis.getVoices();
-    const indonesian = voices.find((voice) => voice.lang.toLowerCase().startsWith("id"));
-    if (indonesian) utterance.voice = indonesian;
-    window.speechSynthesis.speak(utterance);
+    speakIndonesian(text, snapshot.muted);
   };
 
   const setPhase = (phase: GameSnapshot["phase"]) => {

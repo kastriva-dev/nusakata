@@ -20,6 +20,7 @@ import {
 } from 'lucide-react'
 import { startGame, stopGame, sendGameAction } from '@/game/boot'
 import { getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
+import { getIndonesianVoices, getPreferredIndonesianVoiceURI, setPreferredIndonesianVoiceURI, speakIndonesian } from '@/game/speech'
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -52,6 +53,32 @@ export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [game, setGame] = useState<GameSnapshot>(INITIAL_SNAPSHOT)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [indonesianVoices, setIndonesianVoices] = useState<SpeechSynthesisVoice[]>([])
+  const [selectedVoiceURI, setSelectedVoiceURI] = useState('')
+
+  useEffect(() => {
+    const refreshVoices = () => {
+      const voices = getIndonesianVoices()
+      setIndonesianVoices(voices)
+      if (voices.length === 0) {
+        setSelectedVoiceURI('')
+        return
+      }
+      const preferred = getPreferredIndonesianVoiceURI()
+      const selected = voices.find((voice) => voice.voiceURI === preferred) ?? voices[0]
+      setSelectedVoiceURI(selected.voiceURI)
+      if (selected.voiceURI !== preferred) setPreferredIndonesianVoiceURI(selected.voiceURI)
+    }
+
+    refreshVoices()
+    const synthesis = 'speechSynthesis' in window ? window.speechSynthesis : null
+    synthesis?.addEventListener('voiceschanged', refreshVoices)
+    const retryTimer = window.setTimeout(refreshVoices, 1000)
+    return () => {
+      synthesis?.removeEventListener('voiceschanged', refreshVoices)
+      window.clearTimeout(retryTimer)
+    }
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -129,6 +156,36 @@ export default function Home() {
               <span>✦ Dunia 3D</span>
               <span>🔊 Panduan suara</span>
               <span>🎒 Kelas 1 SD</span>
+            </div>
+            <div className="speech-settings">
+              <label htmlFor="indonesian-voice">Suara pembaca · Bahasa Indonesia</label>
+              {indonesianVoices.length > 0 ? (
+                <div className="speech-settings__controls">
+                  <select
+                    id="indonesian-voice"
+                    value={selectedVoiceURI}
+                    onChange={(event) => {
+                      const voiceURI = event.target.value
+                      setSelectedVoiceURI(voiceURI)
+                      setPreferredIndonesianVoiceURI(voiceURI)
+                      speakIndonesian('Halo! Ayo belajar membaca bersama NusaKata.', game.muted)
+                    }}
+                  >
+                    {indonesianVoices.map((voice) => (
+                      <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}</option>
+                    ))}
+                  </select>
+                  <button type="button" className="speech-preview" onClick={() => speakIndonesian('Halo! Ayo belajar membaca bersama NusaKata.', game.muted)} disabled={game.muted} aria-label="Dengarkan contoh suara">
+                    <Volume2 size={18} /> Coba
+                  </button>
+                </div>
+              ) : (
+                <div className="speech-settings__help" role="status">
+                  <strong>Suara Bahasa Indonesia belum tersedia di perangkat ini.</strong>
+                  <span>Windows: tekan <b>Win + Ctrl + N</b> → <b>Tambahkan suara warisan</b> → <b>Tambahkan suara</b> → pilih <b>Bahasa Indonesia</b>. Setelah terpasang, muat ulang halaman ini.</span>
+                  <a href="https://support.microsoft.com/id-id/accessibility/windows/narrator/appendix-a-supported-languages-and-voices" target="_blank" rel="noopener noreferrer">Petunjuk resmi Microsoft</a>
+                </div>
+              )}
             </div>
             <button className="primary-button hero-button" onClick={() => sendGameAction({ type: 'show-modes' })}>
               Mulai Petualangan <img className="menu-icon-start" src="/assets/branding/icons/menu-play.svg" alt="" />
