@@ -145,6 +145,10 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     if (correct) writeProgress(progress);
     world.setFeedback(snapshot.feedback, index, snapshot.question.correct);
     audio.sfx(correct ? "win" : "hit");
+    const correctAnswer = snapshot.question.options[snapshot.question.correct]?.label ?? "";
+    speak(correct
+      ? `Hebat! Jawabanmu benar. ${correctAnswer}.`
+      : `Belum tepat. Jawaban yang benar adalah ${correctAnswer}.`);
     emit();
   };
 
