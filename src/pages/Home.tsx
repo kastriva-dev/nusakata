@@ -1,0 +1,306 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  ArrowRight,
+  BookOpen,
+  Check,
+  Heart,
+  HelpCircle,
+  Home as HomeIcon,
+  Keyboard,
+  Map,
+  MousePointer2,
+  Pause,
+  Play,
+  RotateCcw,
+  Sparkles,
+  Star,
+  Trophy,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
+import { startGame, stopGame, sendGameAction } from '@/game/boot'
+import { INITIAL_SNAPSHOT, MODE_INFO, type GameMode, type GameSnapshot } from '@/game/content'
+
+const MODES = Object.keys(MODE_INFO) as GameMode[]
+
+function Brand({ compact = false }: { compact?: boolean }) {
+  return (
+    <div className={`brand ${compact ? 'brand--compact' : ''}`}>
+      <span className="brand__mark" aria-hidden="true"><span>A</span><Sparkles size={15} /></span>
+      <span className="brand__name">Nusa<span>Kata</span></span>
+      {!compact && <span className="brand__edition">3D</span>}
+    </div>
+  )
+}
+
+function Hearts({ count }: { count: number }) {
+  return (
+    <div className="hearts" aria-label={`${count} hati tersisa`}>
+      {[0, 1, 2].map((heart) => (
+        <Heart key={heart} size={22} className={heart < count ? 'heart heart--full' : 'heart heart--empty'} fill="currentColor" />
+      ))}
+    </div>
+  )
+}
+
+function SoundButton({ muted }: { muted: boolean }) {
+  return (
+    <button className="icon-button glass" onClick={() => sendGameAction({ type: 'toggle-mute' })} aria-label={muted ? 'Nyalakan suara' : 'Matikan suara'} title={muted ? 'Nyalakan suara' : 'Matikan suara'}>
+      {muted ? <VolumeX size={22} /> : <Volume2 size={22} />}
+    </button>
+  )
+}
+
+export default function Home() {
+  const canvasRef = useRef<HTMLCanvasElement>(null)
+  const [game, setGame] = useState<GameSnapshot>(INITIAL_SNAPSHOT)
+  const [helpOpen, setHelpOpen] = useState(false)
+
+  useEffect(() => {
+    const canvas = canvasRef.current
+    if (!canvas) return
+    startGame(canvas, setGame)
+    return () => stopGame()
+  }, [])
+
+  const start = (mode: GameMode) => {
+    setHelpOpen(false)
+    sendGameAction({ type: 'start', mode })
+  }
+
+  const resetProgress = () => {
+    if (window.confirm('Hapus semua bintang dan kemajuan belajar di browser ini?')) {
+      sendGameAction({ type: 'reset-progress' })
+    }
+  }
+
+  const info = MODE_INFO[game.mode]
+  const isPlaying = game.phase === 'playing'
+  const showWorldUI = isPlaying || game.phase === 'paused'
+
+  return (
+    <div id="game-root" className={`phase-${game.phase}`}>
+      <canvas id="game-canvas" ref={canvasRef} aria-label="Dunia permainan NusaKata 3D" />
+      <div className="soft-vignette" aria-hidden="true" />
+
+      <header className="topbar">
+        {game.phase === 'title' ? <Brand /> : (
+          <button className="brand-button" onClick={() => sendGameAction({ type: 'home' })} aria-label="Kembali ke beranda">
+            <Brand compact />
+          </button>
+        )}
+
+        {showWorldUI && (
+          <div className="mission-status glass">
+            <div className="mission-status__line">
+              <span style={{ color: info.color }}>{info.short}</span>
+              <span>Soal {game.questionIndex + 1}/{game.totalQuestions}</span>
+            </div>
+            <div className="progress-track" aria-label={`Kemajuan ${game.questionIndex + 1} dari ${game.totalQuestions}`}>
+              {Array.from({ length: game.totalQuestions }, (_, index) => (
+                <span key={index} className={index < game.questionIndex ? 'done' : index === game.questionIndex ? 'current' : ''} />
+              ))}
+            </div>
+          </div>
+        )}
+
+        <div className="topbar__actions">
+          {game.phase === 'title' && (
+            <div className="total-stars glass" title="Bintang yang telah kamu kumpulkan">
+              <Star size={19} fill="currentColor" /> <strong>{game.progress.totalStars}</strong>
+            </div>
+          )}
+          {showWorldUI && <Hearts count={game.hearts} />}
+          <SoundButton muted={game.muted} />
+          {isPlaying && (
+            <button className="icon-button glass" onClick={() => sendGameAction({ type: 'pause' })} aria-label="Jeda permainan" title="Jeda (Esc)">
+              <Pause size={22} />
+            </button>
+          )}
+        </div>
+      </header>
+
+      {game.phase === 'title' && (
+        <main className="title-screen">
+          <section className="hero-card">
+            <div className="eyebrow"><Sparkles size={16} /> PETUALANGAN BACA &amp; HITUNG</div>
+            <h1>Membaca jadi<br /><span>petualangan!</span></h1>
+            <p className="hero-copy">Terbang ke pulau huruf, bertemu Kata si rubah, dan kumpulkan bintang sambil belajar.</p>
+            <div className="feature-row" aria-label="Fitur permainan">
+              <span>✦ Dunia 3D</span>
+              <span>🔊 Panduan suara</span>
+              <span>🎒 Kelas 1 SD</span>
+            </div>
+            <button className="primary-button hero-button" onClick={() => sendGameAction({ type: 'show-modes' })}>
+              Mulai Petualangan <ArrowRight size={25} strokeWidth={3} />
+            </button>
+            <button className="text-button" onClick={() => setHelpOpen(true)}>
+              <HelpCircle size={18} /> Cara bermain
+            </button>
+            <p className="local-note">Progres tersimpan otomatis di perangkat ini.</p>
+          </section>
+          <div className="character-caption" aria-hidden="true">
+            <span>Hai! Aku <strong>Kata</strong> 👋</span>
+            <small>Ayo belajar bersama!</small>
+          </div>
+        </main>
+      )}
+
+      {game.phase === 'modes' && (
+        <main className="mode-screen">
+          <section className="mode-panel">
+            <div className="section-heading">
+              <span className="section-kicker"><Map size={17} /> PETA PETUALANGAN</span>
+              <h1>Mau belajar apa?</h1>
+              <p>Pilih pulau favoritmu. Setiap pulau punya 5 misi seru!</p>
+            </div>
+            <div className="mode-grid">
+              {MODES.map((mode, index) => {
+                const modeInfo = MODE_INFO[mode]
+                const completed = game.progress.completed.includes(mode)
+                return (
+                  <button
+                    key={mode}
+                    className={`mode-card mode-card--${mode}`}
+                    style={{ '--mode-color': modeInfo.color } as React.CSSProperties}
+                    onClick={() => start(mode)}
+                  >
+                    <span className="mode-card__number">0{index + 1}</span>
+                    {completed && <span className="mode-card__complete"><Check size={14} /> Selesai</span>}
+                    <span className="mode-card__icon">{modeInfo.icon}</span>
+                    <strong>{modeInfo.short}</strong>
+                    <small>{modeInfo.description}</small>
+                    <span className="mode-card__go"><Play size={16} fill="currentColor" /> Mainkan</span>
+                  </button>
+                )
+              })}
+            </div>
+            <div className="mode-footer">
+              <span><Star size={17} fill="currentColor" /> {game.progress.totalStars} bintang terkumpul</span>
+              <button className="text-button" onClick={() => setHelpOpen(true)}><HelpCircle size={17} /> Cara bermain</button>
+            </div>
+          </section>
+        </main>
+      )}
+
+      {showWorldUI && (
+        <main className="play-screen" aria-hidden={game.phase === 'paused'}>
+          <section className={`question-card question-card--${game.mode}`}>
+            <div className="question-card__topline">
+              <span className="question-mode" style={{ backgroundColor: info.color }}>{info.icon} {info.short}</span>
+              <button className="listen-button" onClick={() => sendGameAction({ type: 'speak' })} disabled={game.muted} title={game.muted ? 'Nyalakan suara untuk mendengar' : 'Dengarkan soal'}>
+                <Volume2 size={18} /> Dengar
+              </button>
+            </div>
+            <p>{game.question.prompt}</p>
+            {game.question.visual && <div className="question-visual">{game.question.visual}</div>}
+            <div className={`question-display ${game.question.display.length > 12 ? 'question-display--long' : ''}`}>{game.question.display}</div>
+          </section>
+
+          <div className={`feedback-banner feedback-banner--${game.feedback}`} role="status" aria-live="polite">
+            {game.feedback === 'correct' && <><span>🌟</span><strong>Hebat! Jawabanmu benar!</strong></>}
+            {game.feedback === 'wrong' && <><span>💡</span><strong>Belum tepat. Yang benar {game.question.options[game.question.correct].label}.</strong></>}
+          </div>
+
+          <section className="answers" aria-label="Pilihan jawaban">
+            {game.question.options.map((option, index) => {
+              const isCorrect = game.feedback !== 'idle' && index === game.question.correct
+              const isWrong = game.feedback === 'wrong' && index === game.answered
+              return (
+                <button
+                  key={`${game.questionIndex}-${index}`}
+                  className={`answer-card answer-card--${index + 1} ${game.selected === index ? 'selected' : ''} ${isCorrect ? 'correct' : ''} ${isWrong ? 'wrong' : ''}`}
+                  onClick={() => sendGameAction({ type: 'answer', index })}
+                  disabled={game.feedback !== 'idle' || game.phase === 'paused'}
+                  aria-label={`Jawaban ${index + 1}: ${option.label}`}
+                >
+                  <span className="answer-key">{index + 1}</span>
+                  {option.emoji && <span className="answer-emoji">{option.emoji}</span>}
+                  <strong className={option.emoji ? 'answer-label answer-label--small' : 'answer-label'}>{option.label}</strong>
+                  {isCorrect && <span className="answer-check"><Check size={22} strokeWidth={4} /></span>}
+                </button>
+              )
+            })}
+          </section>
+          <div className="play-hint"><MousePointer2 size={15} /> Klik jawaban <span>•</span> <Keyboard size={16} /> ← → lalu Enter</div>
+        </main>
+      )}
+
+      {game.phase === 'paused' && (
+        <div className="modal-backdrop">
+          <section className="modal-card pause-card" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+            <div className="modal-icon modal-icon--purple"><Pause size={34} /></div>
+            <span className="section-kicker">ISTIRAHAT SEJENAK</span>
+            <h2 id="pause-title">Permainan dijeda</h2>
+            <p>Kata akan menunggumu di sini.</p>
+            <button className="primary-button" onClick={() => sendGameAction({ type: 'resume' })}><Play size={21} fill="currentColor" /> Lanjut Bermain</button>
+            <div className="modal-actions-row">
+              <button className="secondary-button" onClick={() => sendGameAction({ type: 'restart' })}><RotateCcw size={18} /> Ulangi</button>
+              <button className="secondary-button" onClick={() => sendGameAction({ type: 'home' })}><HomeIcon size={18} /> Beranda</button>
+            </div>
+            <small>Tekan Esc untuk melanjutkan</small>
+          </section>
+        </div>
+      )}
+
+      {game.phase === 'victory' && (
+        <div className="modal-backdrop celebration">
+          <section className="modal-card result-card" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+            <div className="result-rays" aria-hidden="true" />
+            <div className="modal-icon modal-icon--gold"><Trophy size={40} /></div>
+            <span className="section-kicker">PULAU BERHASIL DIJELAJAHI</span>
+            <h2 id="victory-title">Kamu hebat!</h2>
+            <p>Kata bangga sekali denganmu.</p>
+            <div className="result-stars" aria-label={`${game.runStars} bintang`}>
+              {[0, 1, 2, 3, 4].map((star) => <Star key={star} size={37} className={star < game.runStars ? 'earned' : ''} fill="currentColor" />)}
+            </div>
+            <div className="result-stats">
+              <span><strong>{game.correctAnswers}/5</strong> Jawaban benar</span>
+              <span><strong>+{game.runStars}</strong> Bintang baru</span>
+            </div>
+            <button className="primary-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Map size={21} /> Pulau Berikutnya <ArrowRight size={20} /></button>
+            <button className="text-button" onClick={() => sendGameAction({ type: 'restart' })}><RotateCcw size={17} /> Mainkan lagi</button>
+          </section>
+        </div>
+      )}
+
+      {game.phase === 'gameover' && (
+        <div className="modal-backdrop">
+          <section className="modal-card result-card" role="dialog" aria-modal="true" aria-labelledby="retry-title">
+            <div className="modal-icon modal-icon--coral"><BookOpen size={38} /></div>
+            <span className="section-kicker">BELAJAR ITU PETUALANGAN</span>
+            <h2 id="retry-title">Ayo coba lagi!</h2>
+            <p>Tidak apa-apa salah. Setiap mencoba membuatmu makin pintar.</p>
+            <div className="encouragement">Kamu sudah menjawab <strong>{game.correctAnswers} soal</strong> dengan benar! 🌱</div>
+            <button className="primary-button" onClick={() => sendGameAction({ type: 'restart' })}><RotateCcw size={21} /> Coba Lagi</button>
+            <button className="text-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Map size={17} /> Pilih pulau lain</button>
+          </section>
+        </div>
+      )}
+
+      {helpOpen && (
+        <div className="modal-backdrop modal-backdrop--help" onClick={(event) => { if (event.target === event.currentTarget) setHelpOpen(false) }}>
+          <section className="modal-card help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
+            <button className="modal-close" onClick={() => setHelpOpen(false)} aria-label="Tutup cara bermain"><X size={22} /></button>
+            <span className="section-kicker">CARA BERMAIN</span>
+            <h2 id="help-title">Tiga langkah kecil</h2>
+            <ol className="help-steps">
+              <li><span>1</span><div><strong>Baca atau dengarkan</strong><p>Lihat soal di atas. Tekan <b>Dengar</b> untuk mendengar panduan suara.</p></div></li>
+              <li><span>2</span><div><strong>Pilih portal jawaban</strong><p>Klik atau sentuh kartu jawaban. Bisa juga tekan angka 1, 2, atau 3.</p></div></li>
+              <li><span>3</span><div><strong>Kumpulkan bintang</strong><p>Jawab 5 soal. Jika salah, kamu akan melihat jawaban yang benar.</p></div></li>
+            </ol>
+            <div className="keyboard-help"><Keyboard size={22} /><span><b>← →</b> memilih &nbsp; <b>Enter</b> menjawab &nbsp; <b>Esc</b> jeda</span></div>
+            <button className="primary-button" onClick={() => setHelpOpen(false)}>Siap Belajar! <Check size={20} /></button>
+            <button className="reset-button" onClick={resetProgress}>Atur ulang progres di perangkat ini</button>
+          </section>
+        </div>
+      )}
+
+      <div className="sr-only" aria-live="polite">
+        {game.phase === 'playing' ? `${game.question.prompt} ${game.question.display}` : ''}
+      </div>
+    </div>
+  )
+}
+
