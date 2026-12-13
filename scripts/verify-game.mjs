@@ -41,8 +41,29 @@ mkdirSync(SHOTS, { recursive: true });
 
 // Must match <canvas id="..."> in src/pages/Home.tsx. Change both together.
 const CANVAS_ID = "game-canvas";
+const BRANDING_ASSETS = [
+  "/assets/branding/logo/nusakata-logo.svg",
+  "/assets/branding/icons/app-icon.svg",
+  "/assets/branding/icons/favicon.svg",
+  "/assets/branding/icons/menu-home.svg",
+  "/assets/branding/icons/menu-play.svg",
+  "/assets/branding/icons/menu-trophy.svg",
+  "/assets/branding/icons/menu-settings.svg",
+  "/assets/branding/icons/menu-stats.svg",
+  "/assets/branding/icons/menu-help.svg",
+  "/assets/branding/rewards/star-badge.svg",
+  "/assets/branding/rewards/trophy.svg",
+  "/assets/branding/mascot/kata-wave.png",
+  "/assets/branding/icons/favicon-16x16.png",
+  "/assets/branding/icons/favicon-32x32.png",
+  "/assets/branding/icons/favicon-48x48.png",
+  "/assets/branding/icons/apple-touch-icon.png",
+  "/assets/branding/icons/icon-192x192.png",
+  "/assets/branding/icons/icon-512x512.png",
+  "/assets/branding/icons/favicon.ico",
+];
 
-const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".json": "application/json", ".wasm": "application/wasm" };
+const MIME = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".webmanifest": "application/manifest+json", ".json": "application/json", ".wasm": "application/wasm" };
 
 const server = createServer(async (req, res) => {
   try {
@@ -174,10 +195,72 @@ switch (shot.kind) {
   default:
     fail(`unexpected canvas check result: ${JSON.stringify(shot)}`);
 }
+
+// Branding assets, manifest metadata, and mobile title layout.
+const branding = await page.evaluate(async (assets) => {
+  const failures = [];
+  for (const path of assets) {
+    try {
+      const response = await fetch(path);
+      if (!response.ok) { failures.push(`${path}: HTTP ${response.status}`); continue; }
+      const blob = await response.blob();
+      if (blob.size === 0) { failures.push(`${path}: empty file`); continue; }
+      if (/\.(svg|png)$/i.test(path)) {
+        const url = URL.createObjectURL(blob);
+        const image = new Image();
+        image.src = url;
+        await image.decode();
+        URL.revokeObjectURL(url);
+      }
+    } catch (error) { failures.push(`${path}: ${String(error)}`); }
+  }
+  const manifestResponse = await fetch("/manifest.webmanifest");
+  let manifest;
+  try { manifest = await manifestResponse.json(); } catch { failures.push("manifest.webmanifest: invalid JSON"); }
+  const logo = document.querySelector(".brand__logo");
+  const mascot = document.querySelector(".character-caption img");
+  if (!logo?.naturalWidth) failures.push("brand logo did not render");
+  if (!mascot?.naturalWidth) failures.push("title mascot did not render");
+  if (!manifest?.icons?.some((icon) => icon.sizes === "192x192") || !manifest?.icons?.some((icon) => icon.sizes === "512x512")) {
+    failures.push("manifest is missing 192x192 or 512x512 icons");
+  }
+  return { failures };
+}, BRANDING_ASSETS);
+if (branding.failures.length) fail(`branding asset check failed: ${branding.failures[0]}`);
 await page.screenshot({ path: join(SHOTS, "01-title.png") });
 
-// 2) Enter playing
-await page.keyboard.press("Space");
+await page.setViewportSize({ width: 390, height: 844 });
+await page.waitForTimeout(300);
+const mobileLayout = await page.evaluate(() => {
+  const viewWidth = document.documentElement.clientWidth;
+  const elements = [".topbar", ".hero-card", ".total-stars"].map((selector) => {
+    const element = document.querySelector(selector);
+    if (!element) return { selector, missing: true };
+    const rect = element.getBoundingClientRect();
+    return { selector, left: rect.left, right: rect.right, missing: false };
+  });
+  return { viewWidth, scrollWidth: document.documentElement.scrollWidth, elements };
+});
+if (mobileLayout.scrollWidth > mobileLayout.viewWidth || mobileLayout.elements.some((item) => !item.missing && (item.left < -1 || item.right > mobileLayout.viewWidth + 1))) {
+  fail(`mobile title screen overflows: ${JSON.stringify(mobileLayout)}`);
+}
+await page.screenshot({ path: join(SHOTS, "04-mobile-title.png") });
+await page.setViewportSize({ width: 1280, height: 720 });
+await page.getByRole("button", { name: /Cara bermain/ }).first().click();
+await page.locator(".help-card").waitFor();
+if (!await page.locator(".help-mascot").evaluate((image) => image.naturalWidth > 0)) fail("help dialog mascot did not render");
+await page.screenshot({ path: join(SHOTS, "05-help.png") });
+await page.getByRole("button", { name: "Tutup cara bermain" }).click();
+
+// 2) Open the ordered lesson map and enter the first unlocked lesson.
+await page.getByRole("button", { name: /Mulai Petualangan/ }).click();
+await page.locator(".curriculum-card").first().waitFor();
+const levelCount = await page.locator(".curriculum-card").count();
+if (levelCount !== 52) fail(`expected 52 reading lessons, found ${levelCount}`);
+if (await page.getByRole("button", { name: "Level 2: Huruf B, terkunci" }).isEnabled()) fail("level 2 should remain locked until level 1 is completed");
+await page.screenshot({ path: join(SHOTS, "06-levels.png") });
+await page.getByRole("button", { name: "Mulai level 1: Huruf A" }).click();
+await page.waitForFunction(() => window.__nusaState?.().phase === "playing");
 await page.waitForTimeout(400);
 
 // 3) Direction assertions: pressing W must move forward (moving in the z-decreasing direction), pressing D must move right (x increasing)
@@ -204,15 +287,35 @@ if (probe) {
   console.warn("WARN: window.__gameProbe not injected, skipping direction assertions (expose a player-coordinate probe in src/game/boot.ts)");
 }
 
-// 4) Gameplay screenshot + Esc pause + restart
+// 4) Gameplay screenshot, Esc pause/resume, and one complete level with its reward.
 await page.screenshot({ path: join(SHOTS, "02-gameplay.png") });
 await page.keyboard.press("Escape");
 await page.waitForTimeout(300);
 await page.screenshot({ path: join(SHOTS, "03-paused.png") });
+await page.getByRole("button", { name: "Lanjut Bermain" }).click();
+for (let question = 0; question < 5; question++) {
+  const before = await page.evaluate(() => window.__nusaState?.());
+  if (!before || before.phase !== "playing") fail(`lesson stopped before question ${question + 1}`);
+  await page.locator(".answer-card").nth(before.question.correct).click();
+  await page.waitForFunction((previousIndex) => {
+    const state = window.__nusaState?.();
+    return state?.phase === "victory" || (state?.questionIndex > previousIndex && state?.feedback === "idle");
+  }, before.questionIndex, { timeout: 15000 });
+}
+const result = await page.evaluate(() => window.__nusaState?.());
+if (result?.phase !== "victory" || result.correctAnswers !== 5 || !result.progress.completedLevels.includes(1)) {
+  fail(`lesson reward/progress check failed: ${JSON.stringify({ phase: result?.phase, correct: result?.correctAnswers, completed: result?.progress.completedLevels })}`);
+}
+const savedProgress = await page.evaluate(() => JSON.parse(localStorage.getItem("nusakata.progress.v2") || "null"));
+if (!savedProgress?.completedLevels?.includes(1)) fail("completed lesson did not persist to localStorage");
+if (!await page.locator(".result-mascot").evaluate((image) => image.naturalWidth > 0)) fail("victory mascot did not render");
+await page.screenshot({ path: join(SHOTS, "07-victory.png") });
+await page.getByRole("button", { name: /Level Berikutnya/ }).click();
+await page.waitForFunction(() => window.__nusaState?.().phase === "playing" && window.__nusaState?.().level === 2);
 
 // 5) Zero console errors
 if (consoleErrors.length) fail(`${consoleErrors.length} console error(s): ${consoleErrors[0]}`);
 
 await browser.close();
 server.close();
-console.log("VERIFY OK: render/enter/direction/pause/console all passed; screenshots in verification-shots/");
+console.log("VERIFY OK: render, branding, responsive title, 52 levels, answer/reward/progress, direction, pause, and console all passed; screenshots in verification-shots/");

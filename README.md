@@ -35,8 +35,12 @@ npm run build
 npm run preview
 ```
 
-## Teknologi dan aset
+## Identitas visual dan aset
 
-React, TypeScript, Vite, Three.js, Web Audio, dan Web Speech API. Karakter, pulau, pepohonan, portal, awan, air, dan partikel dibuat prosedural dari geometri Three.js; tidak ada aset gambar atau model pihak ketiga. Ikon antarmuka memakai Lucide (ISC) dan gambar benda memakai emoji sistem.
+Identitas NusaKata by Kastriva memakai warna turquoise, biru langit, coral, kuning, ungu, hijau, navy, dan aqua dari panduan merek. Logo vektor, favicon, app icon, ikon navigasi, maskot, dan badge reward berada di `public/assets/branding/`. Maskot rubah diolah dari referensi yang disertakan dalam bundle. Aset dekorasi dunia 3D tetap dibuat prosedural dengan Three.js.
+
+## Teknologi
+
+React, TypeScript, Vite, Three.js, Web Audio, dan Web Speech API. Ikon antarmuka tambahan memakai Lucide (ISC) dan gambar benda memakai emoji sistem. Manifest web app dan ikon ukuran iOS/Android tersedia untuk pemasangan di layar utama.
 
 Progres level, bintang, dan pengaturan suara disimpan di `localStorage` browser ini saja. Progres tidak tersinkronisasi antarperangkat dan dapat hilang jika data browser dibersihkan. Kemajuan bintang lama tetap dibaca saat game diperbarui. Tombol pengaturan ulang tersedia pada dialog **Cara bermain**.

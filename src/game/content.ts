@@ -65,28 +65,28 @@ export const MODE_INFO: Record<GameMode, {
     short: "Huruf",
     description: "Kenali A sampai Z",
     icon: "A a",
-    color: "#ff7a59",
+    color: "#FF795E",
   },
   sukukata: {
     title: "Pulau Suku Kata",
     short: "Suku Kata",
     description: "Rangkai ba, bu, bo",
     icon: "BA",
-    color: "#8b6ee8",
+    color: "#A987EB",
   },
   kata: {
     title: "Pulau Kata",
     short: "Kata",
     description: "Baca kata, temukan gambar",
     icon: "📖",
-    color: "#27bfa6",
+    color: "#36C5D0",
   },
   hitung: {
     title: "Pulau Berhitung",
     short: "Berhitung",
     description: "Hitung benda dan jumlah",
     icon: "123",
-    color: "#f2b632",
+    color: "#FFC943",
   },
 };
 

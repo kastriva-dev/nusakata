@@ -4,8 +4,6 @@ import {
   BookOpen,
   Check,
   Heart,
-  HelpCircle,
-  Home as HomeIcon,
   Keyboard,
   Lock,
   Map,
@@ -26,8 +24,7 @@ import { getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } fr
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
     <div className={`brand ${compact ? 'brand--compact' : ''}`}>
-      <span className="brand__mark" aria-hidden="true"><span>A</span><Sparkles size={15} /></span>
-      <span className="brand__name">Nusa<span>Kata</span></span>
+      <img className="brand__logo" src="/assets/branding/logo/nusakata-logo.svg" alt="NusaKata — Belajar Sambil Bermain" />
       <span className="brand__edition">by Kastriva</span>
     </div>
   )
@@ -109,7 +106,7 @@ export default function Home() {
         <div className="topbar__actions">
           {game.phase === 'title' && (
             <div className="total-stars glass" title="Bintang yang telah kamu kumpulkan">
-              <Star size={19} fill="currentColor" /> <strong>{game.progress.totalStars}</strong>
+              <img src="/assets/branding/rewards/star-badge.svg" alt="" /> <strong>{game.progress.totalStars}</strong>
             </div>
           )}
           {showWorldUI && <Hearts count={game.hearts} />}
@@ -134,17 +131,17 @@ export default function Home() {
               <span>🎒 Kelas 1 SD</span>
             </div>
             <button className="primary-button hero-button" onClick={() => sendGameAction({ type: 'show-modes' })}>
-              Mulai Petualangan <ArrowRight size={25} strokeWidth={3} />
+              Mulai Petualangan <img className="menu-icon-start" src="/assets/branding/icons/menu-play.svg" alt="" />
             </button>
             <button className="text-button" onClick={() => setHelpOpen(true)}>
-              <HelpCircle size={18} /> Cara bermain
+              <img className="menu-icon-small" src="/assets/branding/icons/menu-help.svg" alt="" /> Cara bermain
             </button>
             <p className="local-note">Progres tersimpan otomatis di perangkat ini.</p>
             <a className="kastriva-link" href="https://kastriva.web.id" target="_blank" rel="noopener noreferrer">Kunjungi kastriva.web.id <ArrowRight size={14} /></a>
           </section>
           <div className="character-caption" aria-hidden="true">
-            <span>Hai! Aku <strong>Kata</strong> 👋</span>
-            <small>Ayo belajar bersama!</small>
+            <img src="/assets/branding/mascot/kata-wave.png" alt="" />
+            <span>Hai! Aku <strong>Kata</strong> 👋<small>Ayo belajar bersama!</small></span>
           </div>
         </main>
       )}
@@ -191,7 +188,7 @@ export default function Home() {
             <p className="curriculum-note">Setiap level berisi 5 soal. Jawab dengan tenang; kalau salah, Kata akan membantu menunjukkan jawabannya.</p>
             <div className="mode-footer">
               <span><Star size={17} fill="currentColor" /> {game.progress.totalStars} bintang terkumpul</span>
-              <button className="text-button" onClick={() => setHelpOpen(true)}><HelpCircle size={17} /> Cara bermain</button>
+              <button className="text-button" onClick={() => setHelpOpen(true)}><img className="menu-icon-small" src="/assets/branding/icons/menu-help.svg" alt="" /> Cara bermain</button>
             </div>
           </section>
         </main>
@@ -212,8 +209,8 @@ export default function Home() {
           </section>
 
           <div className={`feedback-banner feedback-banner--${game.feedback}`} role="status" aria-live="polite">
-            {game.feedback === 'correct' && <><span>🌟</span><strong>Hebat! Jawabanmu benar!</strong></>}
-            {game.feedback === 'wrong' && <><span>💡</span><strong>Belum tepat. Yang benar {game.question.options[game.question.correct].label}.</strong></>}
+            {game.feedback === 'correct' && <><img src="/assets/branding/mascot/kata-wave.png" alt="" /><span>🌟</span><strong>Hebat! Jawabanmu benar!</strong></>}
+            {game.feedback === 'wrong' && <><img src="/assets/branding/mascot/kata-wave.png" alt="" /><span>💡</span><strong>Belum tepat. Yang benar {game.question.options[game.question.correct].label}.</strong></>}
           </div>
 
           <section className="answers" aria-label="Pilihan jawaban">
@@ -250,7 +247,7 @@ export default function Home() {
             <button className="primary-button" onClick={() => sendGameAction({ type: 'resume' })}><Play size={21} fill="currentColor" /> Lanjut Bermain</button>
             <div className="modal-actions-row">
               <button className="secondary-button" onClick={() => sendGameAction({ type: 'restart' })}><RotateCcw size={18} /> Ulangi</button>
-              <button className="secondary-button" onClick={() => sendGameAction({ type: 'home' })}><HomeIcon size={18} /> Beranda</button>
+              <button className="secondary-button" onClick={() => sendGameAction({ type: 'home' })}><img className="menu-icon-small" src="/assets/branding/icons/menu-home.svg" alt="" /> Beranda</button>
             </div>
             <small>Tekan Esc untuk melanjutkan</small>
           </section>
@@ -261,12 +258,13 @@ export default function Home() {
         <div className="modal-backdrop celebration">
           <section className="modal-card result-card" role="dialog" aria-modal="true" aria-labelledby="victory-title">
             <div className="result-rays" aria-hidden="true" />
-            <div className="modal-icon modal-icon--gold"><Trophy size={40} /></div>
+            <img className="result-mascot" src="/assets/branding/mascot/kata-wave.png" alt="Kata ikut merayakan keberhasilanmu" />
+            <div className="modal-icon modal-icon--gold"><img src="/assets/branding/rewards/trophy.svg" alt="" /></div>
             <span className="section-kicker">PULAU BERHASIL DIJELAJAHI</span>
             <h2 id="victory-title">Kamu hebat!</h2>
             <p>Kata bangga sekali denganmu.</p>
             <div className="result-stars" aria-label={`${game.runStars} bintang`}>
-              {[0, 1, 2, 3, 4].map((star) => <Star key={star} size={37} className={star < game.runStars ? 'earned' : ''} fill="currentColor" />)}
+              {[0, 1, 2, 3, 4].map((star) => <img key={star} src="/assets/branding/rewards/star-badge.svg" alt="" className={star < game.runStars ? 'earned' : ''} />)}
             </div>
             <div className="result-stats">
               <span><strong>{game.correctAnswers}/{game.totalQuestions}</strong> Jawaban benar</span>
@@ -284,7 +282,7 @@ export default function Home() {
       {game.phase === 'gameover' && (
         <div className="modal-backdrop">
           <section className="modal-card result-card" role="dialog" aria-modal="true" aria-labelledby="retry-title">
-            <div className="modal-icon modal-icon--coral"><BookOpen size={38} /></div>
+            <div className="modal-icon modal-icon--coral modal-icon--mascot"><img src="/assets/branding/mascot/kata-wave.png" alt="Kata si rubah menyemangatimu" /></div>
             <span className="section-kicker">BELAJAR ITU PETUALANGAN</span>
             <h2 id="retry-title">Ayo coba lagi!</h2>
             <p>Tidak apa-apa salah. Setiap mencoba membuatmu makin pintar.</p>
@@ -299,6 +297,7 @@ export default function Home() {
         <div className="modal-backdrop modal-backdrop--help" onClick={(event) => { if (event.target === event.currentTarget) setHelpOpen(false) }}>
           <section className="modal-card help-card" role="dialog" aria-modal="true" aria-labelledby="help-title">
             <button className="modal-close" onClick={() => setHelpOpen(false)} aria-label="Tutup cara bermain"><X size={22} /></button>
+            <img className="help-mascot" src="/assets/branding/mascot/kata-wave.png" alt="Kata si rubah siap membantu" />
             <span className="section-kicker">CARA BERMAIN</span>
             <h2 id="help-title">Tiga langkah kecil</h2>
             <ol className="help-steps">

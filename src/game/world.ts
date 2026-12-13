@@ -24,7 +24,7 @@ interface FoxRig {
 }
 
 const GATE_X = [-3, 0, 3] as const;
-const PORTAL_COLORS = [0xff8a70, 0x8c74e8, 0x36c9b2] as const;
+const PORTAL_COLORS = [0xff795e, 0xa987eb, 0x36c5d0] as const;
 
 function material(color: number, roughness = 0.72): THREE.MeshStandardMaterial {
   return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.02 });
@@ -148,8 +148,8 @@ export class NusaWorld {
   private reducedMotion = false;
 
   constructor() {
-    this.scene.background = new THREE.Color(0xa8e3f4);
-    this.scene.fog = new THREE.Fog(0xa8e3f4, 24, 62);
+    this.scene.background = new THREE.Color(0xdff8f8);
+    this.scene.fog = new THREE.Fog(0xdff8f8, 24, 62);
     this.camera.position.set(0, 6.4, 12.5);
     this.camera.lookAt(0, 1, 0);
 
@@ -159,8 +159,8 @@ export class NusaWorld {
         side: THREE.BackSide,
         depthWrite: false,
         uniforms: {
-          topColor: { value: new THREE.Color(0x72c8ee) },
-          bottomColor: { value: new THREE.Color(0xe9fbff) },
+          topColor: { value: new THREE.Color(0x64c9f4) },
+          bottomColor: { value: new THREE.Color(0xdff8f8) },
         },
         vertexShader: "varying float vY; void main(){ vY = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
         fragmentShader: "varying float vY; uniform vec3 topColor; uniform vec3 bottomColor; void main(){ float h = smoothstep(-0.25,0.7,vY); gl_FragColor = vec4(mix(bottomColor,topColor,h),1.0); }",
@@ -168,7 +168,7 @@ export class NusaWorld {
     );
     this.scene.add(sky);
 
-    const hemi = new THREE.HemisphereLight(0xe9fbff, 0x6a86a1, 2.25);
+    const hemi = new THREE.HemisphereLight(0xdff8f8, 0x6a86a1, 2.25);
     this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff4dc, 3.1);
     sun.position.set(-7, 12, 8);
@@ -188,7 +188,7 @@ export class NusaWorld {
 
     this.water = new THREE.ShaderMaterial({
       transparent: true,
-      uniforms: { uTime: { value: 0 }, deep: { value: new THREE.Color(0x40bcd4) }, light: { value: new THREE.Color(0x91e6e4) } },
+      uniforms: { uTime: { value: 0 }, deep: { value: new THREE.Color(0x36c5d0) }, light: { value: new THREE.Color(0x91e6e4) } },
       vertexShader: "varying vec2 vUv; uniform float uTime; void main(){ vUv=uv; vec3 p=position; p.z += sin((p.x+uTime)*0.32)*0.12 + cos((p.y-uTime)*0.28)*0.09; gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.0); }",
       fragmentShader: "varying vec2 vUv; uniform float uTime; uniform vec3 deep; uniform vec3 light; void main(){ float w=sin(vUv.x*75.0+uTime*1.2)*sin(vUv.y*58.0-uTime)*0.5+0.5; float stripe=smoothstep(0.89,1.0,w)*0.2; gl_FragColor=vec4(mix(deep,light,vUv.y*0.5+0.25)+stripe,0.94); }",
     });
@@ -207,7 +207,7 @@ export class NusaWorld {
     this.confetti = new THREE.InstancedMesh(confettiGeo, confettiMat, 72);
     this.confetti.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.confetti.frustumCulled = false;
-    const palette = [0xff725c, 0xffd84d, 0x58d7bd, 0x8c74e8, 0xffffff, 0x52bcec];
+    const palette = [0xff795e, 0xffc943, 0x80d69b, 0xa987eb, 0xffffff, 0x64c9f4];
     for (let i = 0; i < 72; i++) {
       this.confetti.setColorAt(i, new THREE.Color(palette[i % palette.length]));
       this.dummy.scale.setScalar(0);
@@ -276,7 +276,7 @@ export class NusaWorld {
     flowers.receiveShadow = true;
     this.scene.add(flowers);
 
-    const rainbowColors = [0xf27b72, 0xffc857, 0x64cf9a, 0x6baff0, 0xa788e8];
+    const rainbowColors = [0xff795e, 0xffc943, 0x80d69b, 0x64c9f4, 0xa987eb];
     this.rainbow.position.set(-5.6, 2.3, -7.5);
     this.rainbow.rotation.y = 0.15;
     for (let i = 0; i < rainbowColors.length; i++) {
