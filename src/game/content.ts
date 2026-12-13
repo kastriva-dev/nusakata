@@ -16,15 +16,17 @@ export interface Question {
 }
 
 export interface ProgressData {
-  version: 1;
+  version: 2;
   totalStars: number;
   completed: GameMode[];
   best: Partial<Record<GameMode, number>>;
+  completedLevels: number[];
 }
 
 export interface GameSnapshot {
   phase: GamePhase;
   mode: GameMode;
+  level: number;
   question: Question;
   questionIndex: number;
   totalQuestions: number;
@@ -42,7 +44,7 @@ export interface GameSnapshot {
 export type GameAction =
   | { type: "show-modes" }
   | { type: "home" }
-  | { type: "start"; mode: GameMode }
+  | { type: "start"; level: number }
   | { type: "answer"; index: number }
   | { type: "pause" }
   | { type: "resume" }
@@ -134,6 +136,101 @@ const BANK: Record<GameMode, Question[]> = {
   ],
 };
 
+export interface Lesson {
+  level: number;
+  mode: GameMode;
+  title: string;
+  focus: string;
+  questions: Question[];
+}
+
+const LETTERS = [
+  ["A", "apel", "🍎"], ["B", "bola", "⚽"], ["C", "cicak", "🦎"], ["D", "dadu", "🎲"],
+  ["E", "elang", "🦅"], ["F", "foto", "📷"], ["G", "gajah", "🐘"], ["H", "hujan", "🌧️"],
+  ["I", "ikan", "🐟"], ["J", "jeruk", "🍊"], ["K", "kuda", "🐴"], ["L", "lampu", "💡"],
+  ["M", "mata", "👀"], ["N", "nanas", "🍍"], ["O", "obat", "💊"], ["P", "padi", "🌾"],
+  ["Q", "Qur'an", "📖"], ["R", "roti", "🍞"], ["S", "sapi", "🐄"], ["T", "topi", "🎩"],
+  ["U", "ular", "🐍"], ["V", "vas", "🏺"], ["W", "wortel", "🥕"], ["X", "xilofon", "🎼"],
+  ["Y", "yoyo", "🪀"], ["Z", "zebra", "🦓"],
+] as const;
+
+const letterLesson = (index: number): Lesson => {
+  const [letter, word, emoji] = LETTERS[index];
+  const upper = letter;
+  const lower = letter.toLowerCase();
+  const distractors = [LETTERS[(index + 1) % 26][0], LETTERS[(index + 5) % 26][0]];
+  const lowerOptions = [distractors[0].toLowerCase(), lower, distractors[1].toLowerCase()];
+  const upperOptions = [distractors[1], upper, distractors[0]];
+  const pick = (labels: string[], answer: string) => ({ options: labels.map(text), correct: labels.indexOf(answer) });
+  const questions: Question[] = [
+    { prompt: "Nama huruf apakah ini?", display: upper, spoken: `Ini huruf ${upper}.`, ...pick([distractors[0], upper, distractors[1]], upper) },
+    { prompt: "Cari pasangan huruf kecilnya!", display: upper, spoken: `Huruf besar ${upper}. Cari huruf kecil ${lower}.`, ...pick([lowerOptions[0], lower, lowerOptions[2]], lower) },
+    { prompt: "Cari pasangan huruf besarnya!", display: lower, spoken: `Huruf kecil ${lower}. Cari huruf besar ${upper}.`, ...pick([upperOptions[0], upper, upperOptions[2]], upper) },
+    { prompt: `Kata ${word.toUpperCase()} dimulai dengan huruf apa?`, display: word.toUpperCase(), visual: emoji, spoken: `${word}. Kata ${word} dimulai dengan huruf ${upper}.`, ...pick([distractors[1], upper, distractors[0]], upper) },
+    { prompt: "Huruf apa yang kamu dengar?", display: `${upper}  ${lower}`, spoken: `Bunyi nama huruf ini ${upper}.`, ...pick([distractors[0], upper, distractors[1]], upper) },
+  ];
+  return { level: index + 1, mode: "huruf", title: `Huruf ${upper}`, focus: `${upper} seperti ${word}`, questions };
+};
+
+const makeLesson = (level: number, mode: GameMode, title: string, focus: string, questions: Question[]): Lesson => ({ level, mode, title, focus, questions });
+const chooseQuestions = (items: Question[]): Question[] => Array.from({ length: 5 }, (_, i) => items[i % items.length]);
+const CONSONANTS = ["B", "C", "D", "F", "G", "H", "J", "K", "L", "M", "N", "P", "R", "S", "T", "V", "W", "Y", "Z"];
+const consonantLesson = (level: number, consonant: string, index: number): Lesson => {
+  const vowels = ["a", "i", "u", "e", "o"];
+  const questions = vowels.map((vowel) => {
+    const syllable = `${consonant}${vowel}`;
+    const distractors = [CONSONANTS[(index + 1) % CONSONANTS.length], CONSONANTS[(index + 3) % CONSONANTS.length]];
+    const labels = [`${distractors[0]}${vowel}`.toUpperCase(), syllable.toUpperCase(), `${distractors[1]}${vowel}`.toUpperCase()];
+    return {
+      prompt: "Dengarkan suku katanya, lalu pilih!", display: syllable.toUpperCase(),
+      spoken: `Baca suku kata ${syllable}.`, options: labels.map(text), correct: 1,
+    };
+  });
+  return makeLesson(level, "sukukata", `Suku kata ${consonant}`, vowels.map((vowel) => `${consonant}${vowel}`.toUpperCase()).join(" · "), questions);
+};
+export const LESSONS: Lesson[] = [
+  ...LETTERS.map((_, index) => letterLesson(index)),
+  makeLesson(27, "huruf", "Lima huruf vokal", "A, I, U, E, O", ["A", "I", "U", "E", "O"].map((letter, i, vowels) => ({
+    prompt: "Pilih huruf vokal yang disebut!", display: letter, spoken: `Ini huruf vokal ${letter}.`,
+    options: [text(letter), text(vowels[(i + 1) % vowels.length]), text(vowels[(i + 2) % vowels.length])], correct: 0,
+  }))),
+  ...CONSONANTS.map((consonant, index) => consonantLesson(index + 28, consonant, index)),
+  makeLesson(47, "huruf", "Huruf Q dan X", "Q seperti Qur'an · X seperti xilofon", [
+    { prompt: "Kata Qur'an dimulai dengan huruf apa?", display: "Q q", visual: "📖", spoken: "Qur'an dimulai dengan huruf Q.", options: [text("Q"), text("K"), text("O")], correct: 0 },
+    { prompt: "Kata xilofon dimulai dengan huruf apa?", display: "X x", visual: "🎼", spoken: "Xilofon dimulai dengan huruf X.", options: [text("S"), text("X"), text("Z")], correct: 1 },
+    { prompt: "Cari huruf kecil pasangan Q!", display: "Q", spoken: "Huruf besar Q. Cari huruf kecil q.", options: [text("p"), text("q"), text("g")], correct: 1 },
+    { prompt: "Cari huruf kecil pasangan X!", display: "X", spoken: "Huruf besar X. Cari huruf kecil x.", options: [text("z"), text("k"), text("x")], correct: 2 },
+    { prompt: "Huruf apa yang kamu dengar?", display: "Q  X", spoken: "Q, X. Dua huruf ini sering ada di kata serapan.", options: [text("Q"), text("X"), text("Z")], correct: 0 },
+  ]),
+  makeLesson(48, "sukukata", "Rangkai dua suku kata", "Baca suku kata, jadikan kata", [
+    { prompt: "BA + JU menjadi kata apa?", display: "BA + JU", visual: "👕", spoken: "Ba, ju. Baju.", options: [text("BAJU"), text("JUBA"), text("BAJI")], correct: 0 },
+    { prompt: "Baca dua suku kata ini!", display: "BO + LA", visual: "⚽", spoken: "Bo, la. Bola.", options: [text("BOLA"), text("LABO"), text("BALO")], correct: 0 },
+    { prompt: "Baca dua suku kata ini!", display: "BU + KU", visual: "📚", spoken: "Bu, ku. Buku.", options: [text("KUBU"), text("BUKU"), text("BOKU")], correct: 1 },
+    { prompt: "Baca dua suku kata ini!", display: "TO + PI", visual: "🎩", spoken: "To, pi. Topi.", options: [text("PITO"), text("TOPI"), text("TAPI")], correct: 1 },
+    { prompt: "Baca dua suku kata ini!", display: "SA + PI", visual: "🐄", spoken: "Sa, pi. Sapi.", options: [text("SAPI"), text("PISA"), text("SOPA")], correct: 0 },
+  ]),
+  makeLesson(49, "kata", "Kata sehari-hari", "Baca kata sampai selesai", BANK.kata.slice(0, 5)),
+  makeLesson(50, "kata", "Kata yang lebih panjang", "Baca perlahan dari awal", BANK.kata.slice(5, 8).concat(BANK.kata.slice(0, 2))),
+  makeLesson(51, "kata", "Membaca frasa", "Gabungkan beberapa kata", [
+    { prompt: "Baca frasa ini!", display: "IBU MEMBACA", spoken: "Ibu membaca.", options: [text("Ibu membaca"), text("Bola biru"), text("Adik tidur")], correct: 0 },
+    { prompt: "Baca frasa ini!", display: "BOLA MERAH", spoken: "Bola merah.", options: [text("Buku baru"), text("Bola merah"), text("Ikan kecil")], correct: 1 },
+    { prompt: "Baca frasa ini!", display: "ADIK TIDUR", spoken: "Adik tidur.", options: [text("Adik tidur"), text("Ibu makan"), text("Kuda lari")], correct: 0 },
+    { prompt: "Baca frasa ini!", display: "BUKU BARU", spoken: "Buku baru.", options: [text("Baju biru"), text("Buku baru"), text("Bola besar")], correct: 1 },
+    { prompt: "Baca frasa ini!", display: "KUCING LUCU", spoken: "Kucing lucu.", options: [text("Kucing lucu"), text("Kuda lari"), text("Kakak tidur")], correct: 0 },
+  ]),
+  makeLesson(52, "kata", "Membaca kalimat", "Ayo baca sampai titik!", [
+    { prompt: "Baca kalimat ini!", display: "INI BOLA SAYA.", visual: "⚽", spoken: "Ini bola saya.", options: [text("Ini bola saya."), text("Ini buku baru."), text("Ibu baca buku.")], correct: 0 },
+    { prompt: "Baca kalimat ini!", display: "IBU BACA BUKU.", visual: "📖", spoken: "Ibu baca buku.", options: [text("Ibu beli bola."), text("Ibu baca buku."), text("Adik minum susu.")], correct: 1 },
+    { prompt: "Baca kalimat ini!", display: "ADIK MINUM SUSU.", visual: "🥛", spoken: "Adik minum susu.", options: [text("Adik makan roti."), text("Ibu minum air."), text("Adik minum susu.")], correct: 2 },
+    { prompt: "Baca kalimat ini!", display: "SAPI MAKAN RUMPUT.", visual: "🐄", spoken: "Sapi makan rumput.", options: [text("Sapi makan rumput."), text("Kuda lari cepat."), text("Ikan ada di air.")], correct: 0 },
+    { prompt: "Baca kalimat ini!", display: "KATA SUKA BELAJAR.", visual: "🦊", spoken: "Kata suka belajar.", options: [text("Kata suka bermain."), text("Kata suka belajar."), text("Kata membaca buku." )], correct: 1 },
+  ]),
+];
+
+export function getLesson(level: number): Lesson {
+  return LESSONS.find((lesson) => lesson.level === level) ?? LESSONS[0];
+}
+
 const EMPTY_QUESTION: Question = {
   prompt: "Ayo belajar membaca!",
   display: "A B C",
@@ -145,6 +242,7 @@ const EMPTY_QUESTION: Question = {
 export const INITIAL_SNAPSHOT: GameSnapshot = {
   phase: "title",
   mode: "huruf",
+  level: 1,
   question: EMPTY_QUESTION,
   questionIndex: 0,
   totalQuestions: 5,
@@ -156,7 +254,7 @@ export const INITIAL_SNAPSHOT: GameSnapshot = {
   feedback: "idle",
   answered: null,
   muted: false,
-  progress: { version: 1, totalStars: 0, completed: [], best: {} },
+  progress: { version: 2, totalStars: 0, completed: [], best: {}, completedLevels: [] },
 };
 
 function mulberry32(seed: number): () => number {
@@ -177,9 +275,10 @@ function shuffle<T>(items: T[], random: () => number): T[] {
   return result;
 }
 
-export function makeRound(mode: GameMode): Question[] {
+export function makeRound(mode: GameMode, level?: number): Question[] {
   const random = mulberry32((Date.now() ^ mode.length * 7919) >>> 0);
-  return shuffle(BANK[mode], random).slice(0, 5).map((q) => {
+  const bank = level === undefined ? BANK[mode] : getLesson(level).questions;
+  return shuffle(bank, random).slice(0, 5).map((q) => {
     const correctOption = q.options[q.correct];
     const options = shuffle(q.options, random);
     return { ...q, options, correct: options.indexOf(correctOption) };
@@ -189,27 +288,31 @@ export function makeRound(mode: GameMode): Question[] {
 export function readProgress(): ProgressData {
   const fallback = INITIAL_SNAPSHOT.progress;
   try {
-    const raw = localStorage.getItem("nusakata.progress.v1");
-    if (!raw) return { ...fallback, completed: [], best: {} };
+    const raw = localStorage.getItem("nusakata.progress.v2") ?? localStorage.getItem("nusakata.progress.v1");
+    if (!raw) return { ...fallback, completed: [], best: {}, completedLevels: [] };
     const parsed = JSON.parse(raw) as Partial<ProgressData>;
     const validModes = Array.isArray(parsed.completed)
       ? parsed.completed.filter((m): m is GameMode => typeof m === "string" && m in MODE_INFO)
       : [];
+    const completedLevels = Array.isArray(parsed.completedLevels)
+      ? [...new Set(parsed.completedLevels.filter((level): level is number => Number.isInteger(level) && level >= 1 && level <= LESSONS.length))]
+      : [];
     return {
-      version: 1,
+      version: 2,
       totalStars: typeof parsed.totalStars === "number" && Number.isFinite(parsed.totalStars)
         ? Math.max(0, Math.min(999999, Math.floor(parsed.totalStars))) : 0,
       completed: [...new Set(validModes)],
       best: parsed.best && typeof parsed.best === "object" ? parsed.best : {},
+      completedLevels,
     };
   } catch {
-    return { ...fallback, completed: [], best: {} };
+    return { ...fallback, completed: [], best: {}, completedLevels: [] };
   }
 }
 
 export function writeProgress(progress: ProgressData): void {
   try {
-    localStorage.setItem("nusakata.progress.v1", JSON.stringify(progress));
+    localStorage.setItem("nusakata.progress.v2", JSON.stringify(progress));
   } catch {
     // The current session still works if browser storage is blocked.
   }

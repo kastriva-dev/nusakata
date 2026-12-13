@@ -5,11 +5,12 @@ import { AudioSystem } from "./audio";
 import { NusaWorld } from "./world";
 import {
   INITIAL_SNAPSHOT,
+  getLesson,
+  LESSONS,
   makeRound,
   readProgress,
   writeProgress,
   type GameAction,
-  type GameMode,
   type GameSnapshot,
   type Question,
 } from "./content";
@@ -88,14 +89,17 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     emit();
   };
 
-  const startMode = (mode: GameMode) => {
-    questions = makeRound(mode);
+  const startMode = (level = snapshot.level) => {
+    const lesson = getLesson(level);
+    questions = makeRound(lesson.mode, level);
     snapshot = {
       ...snapshot,
       phase: "playing",
-      mode,
+      mode: lesson.mode,
+      level,
       question: questions[0],
       questionIndex: 0,
+      totalQuestions: questions.length,
       hearts: 3,
       correctAnswers: 0,
       runStars: 0,
@@ -157,9 +161,13 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         ? snapshot.progress.completed
         : [...snapshot.progress.completed, snapshot.mode];
       const previousBest = snapshot.progress.best[snapshot.mode] ?? 0;
+      const completedLevels = snapshot.progress.completedLevels.includes(snapshot.level)
+        ? snapshot.progress.completedLevels
+        : [...snapshot.progress.completedLevels, snapshot.level];
       const progress = {
         ...snapshot.progress,
         completed,
+        completedLevels,
         best: { ...snapshot.progress.best, [snapshot.mode]: Math.max(previousBest, snapshot.correctAnswers) },
       };
       snapshot = { ...snapshot, progress };
@@ -214,7 +222,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         audio.sfx("ui");
         setPhase("title");
         break;
-      case "start": startMode(action.mode); break;
+      case "start": startMode(action.level); break;
       case "answer": choose(action.index); break;
       case "pause":
         if (snapshot.phase === "playing") {
@@ -228,7 +236,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
           setPhase("playing");
         }
         break;
-      case "restart": startMode(snapshot.mode); break;
+      case "restart": startMode(snapshot.level); break;
       case "toggle-mute":
         audio.toggleMute();
         if (audio.muted) window.speechSynthesis?.cancel();
@@ -237,7 +245,10 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         break;
       case "speak": speak(snapshot.question.spoken); break;
       case "reset-progress":
-        try { localStorage.removeItem("nusakata.progress.v1"); } catch { /* storage may be blocked */ }
+        try {
+          localStorage.removeItem("nusakata.progress.v1");
+          localStorage.removeItem("nusakata.progress.v2");
+        } catch { /* storage may be blocked */ }
         snapshot = { ...snapshot, progress: readProgress() };
         audio.sfx("ui");
         emit();
@@ -264,11 +275,12 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       }
 
       if (snapshot.phase === "title" && input.consumeAction("Space")) {
-        startMode("huruf");
+        startMode(1);
       } else if (snapshot.phase === "modes" && input.consumeAction("Space")) {
-        startMode("huruf");
+        const nextLevel = Math.min(snapshot.progress.completedLevels.length + 1, LESSONS.length);
+        startMode(nextLevel);
       } else if ((snapshot.phase === "victory" || snapshot.phase === "gameover") && input.consumeAction("Space")) {
-        startMode(snapshot.mode);
+        startMode(snapshot.level);
       }
 
       if (snapshot.phase === "paused") {
