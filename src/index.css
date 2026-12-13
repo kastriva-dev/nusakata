@@ -31,12 +31,17 @@ button:focus-visible { outline: 4px solid rgba(62, 116, 232, 0.75); outline-offs
 .glass { background: var(--glass); border: 1px solid rgba(255,255,255,.8); box-shadow: 0 8px 25px rgba(55, 88, 111, .12); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); }
 .topbar { position: absolute; z-index: 20; left: max(28px, env(safe-area-inset-left, 0px)); right: max(28px, env(safe-area-inset-right, 0px)); top: max(22px, env(safe-area-inset-top, 0px)); display: flex; align-items: center; justify-content: space-between; pointer-events: none; }
 .topbar > * { pointer-events: auto; }
+.topbar__brand-group { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .topbar__actions { display: flex; gap: 10px; align-items: center; margin-left: auto; }
 .brand { display: flex; align-items: center; gap: 10px; filter: drop-shadow(0 3px 10px rgba(36,50,74,.1)); }
 .brand__logo { display: block; width: 260px; height: auto; }
 .brand__edition { align-self: flex-start; margin: 6px 0 0 -7px; padding: 3px 7px; border-radius: 7px; background: var(--purple); color: #fff; font-size: 10px; font-weight: 900; letter-spacing: .5px; white-space: nowrap; }
 .brand--compact .brand__logo { width: 205px; }
 .brand-button { background: transparent; padding: 0; border-radius: 15px; }
+.back-button { min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; border-radius: 13px; color: #405572; font-size: 12px; font-weight: 900; white-space: nowrap; transition: transform .18s, background .18s; }
+.back-button span { display: none; }
+.back-button--labeled span { display: inline; }
+.back-button:hover { transform: translateX(-2px); background: #fff; }
 .icon-button { width: 45px; height: 45px; border-radius: 15px; display: grid; place-items: center; transition: transform .18s, background .18s; }
 .icon-button:hover { transform: translateY(-2px); background: #fff; }
 .total-stars { height: 44px; display: flex; align-items: center; gap: 6px; border-radius: 15px; padding: 0 14px; color: var(--gold); }
@@ -237,6 +242,7 @@ button:focus-visible { outline: 4px solid rgba(62, 116, 232, 0.75); outline-offs
 
 @media (max-width: 850px) {
   .hero-card { width: min(440px, 48vw); left: max(28px, env(safe-area-inset-left, 0px)); padding: 25px; }
+  .back-button span { display: none; }
   .character-caption { left: 76%; }
   .mode-grid { grid-template-columns: repeat(2, 1fr); }
   .curriculum-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -246,8 +252,12 @@ button:focus-visible { outline: 4px solid rgba(62, 116, 232, 0.75); outline-offs
 
 @media (max-width: 620px) {
   .topbar { left: max(14px, env(safe-area-inset-left, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); top: max(13px, env(safe-area-inset-top, 0px)); }
+  .topbar__brand-group { gap: 6px; }
   .brand__logo { width: min(235px, 58vw); }
   .brand--compact .brand__logo { width: min(170px, 42vw); }
+  .topbar__brand-group .brand--compact .brand__logo { width: min(145px, 35vw); }
+  .back-button { width: 39px; min-height: 39px; padding: 0; border-radius: 12px; }
+  .back-button span { display: none; }
   .brand__edition { display: none; }
   .icon-button { width: 40px; height: 40px; border-radius: 13px; }
   .total-stars { height: 40px; padding: 0 10px; }

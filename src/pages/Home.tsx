@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
+  ArrowLeft,
   BookOpen,
   Calculator,
   Check,
@@ -112,11 +113,18 @@ export default function Home() {
       <div className="soft-vignette" aria-hidden="true" />
 
       <header className="topbar">
-        {game.phase === 'title' ? <Brand /> : (
-          <button className="brand-button" onClick={() => sendGameAction({ type: 'home' })} aria-label="Kembali ke beranda">
-            <Brand compact />
-          </button>
-        )}
+        <div className="topbar__brand-group">
+          {game.phase !== 'title' && (
+            <button className={`back-button glass ${game.phase === 'modes' ? 'back-button--labeled' : ''}`} onClick={() => sendGameAction({ type: 'home' })} aria-label="Kembali ke halaman awal" title="Kembali ke halaman awal">
+              <ArrowLeft size={19} /><span>Kembali</span>
+            </button>
+          )}
+          {game.phase === 'title' ? <Brand /> : (
+            <button className="brand-button" onClick={() => sendGameAction({ type: 'home' })} aria-label="Kembali ke beranda">
+              <Brand compact />
+            </button>
+          )}
+        </div>
 
         {showWorldUI && (
           <div className="mission-status glass">
