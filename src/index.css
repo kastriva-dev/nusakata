@@ -303,7 +303,11 @@ button:focus-visible { outline: 4px solid rgba(62, 116, 232, 0.75); outline-offs
   .hero-card { left: max(16px, env(safe-area-inset-left, 0px)); right: max(16px, env(safe-area-inset-right, 0px)); top: 51%; width: auto; max-width: 440px; margin: auto; padding: 25px 24px 20px; border-radius: 28px; background: rgba(255,255,255,.88); }
   .hero-card h1 { font-size: clamp(38px, 12vw, 52px); }
   .hero-copy { font-size: 15px; }
-  .character-caption { display: none; }
+  .character-caption { display: block; position: fixed; left: auto; right: max(4px, env(safe-area-inset-right, 0px)); bottom: max(4px, env(safe-area-inset-bottom, 0px)); z-index: 15; transform: none; }
+  .character-caption img { width: min(22vw, 86px); }
+  .character-caption span { top: -48px; left: auto; right: 29px; transform: none; padding: 6px 9px; font-size: 10px; }
+  .character-caption small { font-size: 8px; }
+  .character-caption::after { left: auto; right: 31px; top: -10px; border-width: 10px 10px 0 0; border-color: #fff transparent transparent transparent; }
   .mode-screen { padding: max(75px, calc(60px + env(safe-area-inset-top, 0px))) max(12px, env(safe-area-inset-right, 0px)) max(12px, env(safe-area-inset-bottom, 0px)) max(12px, env(safe-area-inset-left, 0px)); }
   .mode-panel { padding: 20px 15px 15px; border-radius: 25px; }
   .section-heading h1 { font-size: 29px; }
