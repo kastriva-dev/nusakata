@@ -24,7 +24,7 @@ import {
 } from 'lucide-react'
 import { startGame, stopGame, sendGameAction } from '@/game/boot'
 import { COUNTING_LESSONS, CURRICULUM_CHAPTERS, getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
-import { getCountingAnswerReadPreference, getIndonesianVoices, getPreferredIndonesianVoiceURI, setCountingAnswerReadPreference, setPreferredIndonesianVoiceURI, speakIndonesian } from '@/game/speech'
+import { BUNDLED_INDONESIAN_VOICE_URI, getCountingAnswerReadPreference, getIndonesianVoices, getPreferredIndonesianVoiceURI, getSpeechRatePreference, setCountingAnswerReadPreference, setPreferredIndonesianVoiceURI, setSpeechRatePreference, speakIndonesian, type SpeechRate } from '@/game/speech'
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -64,6 +64,7 @@ export default function Home() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [indonesianVoices, setIndonesianVoices] = useState<SpeechSynthesisVoice[]>([])
   const [selectedVoiceURI, setSelectedVoiceURI] = useState('')
+  const [speechRate, setSpeechRate] = useState<SpeechRate>(getSpeechRatePreference)
   const [countingReadsAnswer, setCountingReadsAnswer] = useState(getCountingAnswerReadPreference)
   const [openChapters, setOpenChapters] = useState<number[]>([])
   const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
@@ -73,22 +74,30 @@ export default function Home() {
     const refreshVoices = () => {
       const voices = getIndonesianVoices()
       setIndonesianVoices(voices)
-      if (voices.length === 0) {
-        setSelectedVoiceURI('')
-        return
-      }
       const preferred = getPreferredIndonesianVoiceURI()
-      const selected = voices.find((voice) => voice.voiceURI === preferred) ?? voices[0]
-      setSelectedVoiceURI(selected.voiceURI)
-      if (selected.voiceURI !== preferred) setPreferredIndonesianVoiceURI(selected.voiceURI)
+      const selected = voices.find((voice) => voice.voiceURI === preferred)
+      const selectedURI = preferred === BUNDLED_INDONESIAN_VOICE_URI
+        ? BUNDLED_INDONESIAN_VOICE_URI
+        : selected?.voiceURI ?? BUNDLED_INDONESIAN_VOICE_URI
+      setSelectedVoiceURI(selectedURI)
+      if (selectedURI !== preferred) setPreferredIndonesianVoiceURI(selectedURI)
     }
 
     refreshVoices()
     const synthesis = 'speechSynthesis' in window ? window.speechSynthesis : null
+    const refreshVoicesOnReturn = () => {
+      if (!document.hidden) refreshVoices()
+    }
     synthesis?.addEventListener('voiceschanged', refreshVoices)
+    window.addEventListener('focus', refreshVoices)
+    window.addEventListener('pageshow', refreshVoices)
+    document.addEventListener('visibilitychange', refreshVoicesOnReturn)
     const retryTimer = window.setTimeout(refreshVoices, 1000)
     return () => {
       synthesis?.removeEventListener('voiceschanged', refreshVoices)
+      window.removeEventListener('focus', refreshVoices)
+      window.removeEventListener('pageshow', refreshVoices)
+      document.removeEventListener('visibilitychange', refreshVoicesOnReturn)
       window.clearTimeout(retryTimer)
     }
   }, [])
@@ -202,12 +211,12 @@ export default function Home() {
           )}
           {game.phase !== 'title' && (
             <div
-              className={`speech-status glass ${indonesianVoices.length > 0 ? 'speech-status--ready' : 'speech-status--missing'}`}
+              className="speech-status glass speech-status--ready"
               role="status"
-              title={indonesianVoices.length > 0 ? `Suara Indonesia aktif: ${indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI)?.name ?? 'tersedia'}` : 'Suara Indonesia belum tersedia. Kembali ke halaman awal untuk melihat petunjuk instalasi.'}
+              title={selectedVoiceURI === BUNDLED_INDONESIAN_VOICE_URI ? 'Suara Indonesia Andika tersimpan di game · tidak perlu memasang TTS' : `Suara Indonesia aktif: ${indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI)?.name ?? 'tersedia'}`}
             >
               <Volume2 size={15} />
-              <span>{indonesianVoices.length > 0 ? `Suara ID · ${indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI)?.name ?? 'Siap'}` : 'Suara ID belum tersedia'}</span>
+              <span>{selectedVoiceURI === BUNDLED_INDONESIAN_VOICE_URI ? 'Suara ID · Offline' : `Suara ID · ${indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI)?.name ?? 'Siap'}`}</span>
             </div>
           )}
           {showWorldUI && <Hearts count={game.hearts} />}
@@ -233,7 +242,7 @@ export default function Home() {
             </div>
             <div className="speech-settings">
               <label htmlFor="indonesian-voice">Suara pembaca · Bahasa Indonesia</label>
-              {indonesianVoices.length > 0 ? (
+              <div className="speech-settings__stack">
                 <div className="speech-settings__controls">
                   <select
                     id="indonesian-voice"
@@ -245,6 +254,7 @@ export default function Home() {
                       speakIndonesian('Halo! Ayo belajar membaca bersama NusaKata.', game.muted)
                     }}
                   >
+                    <option value={BUNDLED_INDONESIAN_VOICE_URI}>Suara Andika · bawaan game &amp; offline</option>
                     {indonesianVoices.map((voice) => (
                       <option key={voice.voiceURI} value={voice.voiceURI}>{voice.name} · {voice.lang}</option>
                     ))}
@@ -253,13 +263,21 @@ export default function Home() {
                     <Volume2 size={18} /> Coba
                   </button>
                 </div>
-              ) : (
-                <div className="speech-settings__help" role="status">
-                  <strong>Suara Bahasa Indonesia belum tersedia di perangkat ini.</strong>
-                  <span>Windows: tekan <b>Win + Ctrl + N</b> → <b>Tambahkan suara warisan</b> → <b>Tambahkan suara</b> → pilih <b>Bahasa Indonesia</b>. Setelah terpasang, muat ulang halaman ini.</span>
-                  <a href="https://support.microsoft.com/id-id/accessibility/windows/narrator/appendix-a-supported-languages-and-voices" target="_blank" rel="noopener noreferrer">Petunjuk resmi Microsoft</a>
-                </div>
-              )}
+                <label className="speech-speed-control" htmlFor="speech-speed">
+                  <span>Kecepatan suara</span>
+                  <select id="speech-speed" value={speechRate} onChange={(event) => {
+                    const rate = Number(event.target.value) as SpeechRate
+                    setSpeechRate(rate)
+                    setSpeechRatePreference(rate)
+                  }}>
+                    <option value={0.68}>Pelan</option>
+                    <option value={0.82}>Sedang</option>
+                    <option value={1}>Lebih cepat</option>
+                  </select>
+                </label>
+                <span className="speech-muted-hint">Suara Andika sudah tersimpan di game, gratis, dan dapat dipakai tanpa memasang TTS. Pilih suara perangkat jika ingin menggunakannya.</span>
+                {game.muted && <span className="speech-muted-hint">Suara sedang dimatikan. Nyalakan ikon speaker di pojok layar untuk mendengar.</span>}
+              </div>
             </div>
             <button className="primary-button hero-button" onClick={() => sendGameAction({ type: 'show-modes' })}>
               Mulai Petualangan <img className="menu-icon-start" src="/assets/branding/icons/menu-play.svg" alt="" />

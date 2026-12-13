@@ -3,7 +3,7 @@ import { GameLoop } from "./engine";
 import { Input } from "./input";
 import { AudioSystem } from "./audio";
 import { NusaWorld } from "./world";
-import { getCountingAnswerReadPreference, speakIndonesian } from "./speech";
+import { getCountingAnswerReadPreference, speakIndonesian, stopIndonesianSpeech } from "./speech";
 import {
   INITIAL_SNAPSHOT,
   getLesson,
@@ -246,7 +246,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     switch (action.type) {
       case "show-modes":
         if (snapshot.phase === "title" || snapshot.phase === "victory" || snapshot.phase === "gameover") {
-          window.speechSynthesis?.cancel();
+          stopIndonesianSpeech();
           audio.sfx("ui");
           setPhase("modes");
         }
@@ -255,7 +255,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         autoTarget = null;
         pendingAnswer = null;
         feedbackTimer = 0;
-        window.speechSynthesis?.cancel();
+        stopIndonesianSpeech();
         audio.sfx("ui");
         setPhase("title");
         break;
@@ -279,7 +279,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       case "restart": startMode(snapshot.level); break;
       case "toggle-mute":
         audio.toggleMute();
-        if (audio.muted) window.speechSynthesis?.cancel();
+        if (audio.muted) stopIndonesianSpeech();
         snapshot = { ...snapshot, muted: audio.muted };
         emit();
         break;
@@ -428,7 +428,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       window.removeEventListener(ACTION_EVENT, onAction);
       input.dispose();
       audio.dispose();
-      window.speechSynthesis?.cancel();
+      stopIndonesianSpeech();
       world.scene.traverse((object) => {
         if (object instanceof THREE.Mesh || object instanceof THREE.Sprite || object instanceof THREE.InstancedMesh) {
           object.geometry?.dispose();

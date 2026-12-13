@@ -68,13 +68,17 @@ button:focus-visible { outline: 4px solid rgba(62, 116, 232, 0.75); outline-offs
 .speech-settings { margin: -9px 0 18px; padding: 12px 13px; border: 1px solid rgba(103,83,184,.16); border-radius: 16px; background: rgba(245,242,255,.76); }
 .speech-settings > label { display: block; margin-bottom: 7px; color: #6753b8; font-size: 11px; font-weight: 900; }
 .speech-settings__controls { display: flex; align-items: center; gap: 7px; }
+.speech-settings__stack { display: grid; gap: 7px; }
 .speech-settings select { min-width: 0; flex: 1; height: 38px; padding: 0 9px; border: 1px solid #ded6fa; border-radius: 10px; color: var(--ink); background: #fff; font: inherit; font-size: 11px; }
+.speech-speed-control { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: var(--muted); font-size: 10px; font-weight: 800; }
+.speech-speed-control select { flex: 0 0 132px; height: 32px; }
 .speech-preview { height: 38px; padding: 0 10px; border-radius: 10px; display: inline-flex; align-items: center; gap: 5px; color: #6753b8; background: #e9e2ff; font-size: 11px; font-weight: 900; }
 .speech-preview:hover { background: #ddd2ff; }
 .speech-preview:disabled { opacity: .5; }
 .speech-settings__help { display: grid; gap: 5px; color: var(--muted); font-size: 10px; line-height: 1.45; }
 .speech-settings__help strong { color: #8b543f; font-size: 11px; }
 .speech-settings__help a { width: fit-content; color: #6753b8; font-weight: 900; }
+.speech-muted-hint { color: #a1535b; font-size: 10px; font-weight: 800; }
 .primary-button { min-height: 53px; padding: 0 24px; border-radius: 17px; background: linear-gradient(180deg, #ff9a78, var(--coral)); color: white; display: inline-flex; align-items: center; justify-content: center; gap: 10px; font-weight: 900; font-size: 17px; box-shadow: 0 6px 0 #ce563e, 0 11px 20px rgba(225,95,66,.22), inset 0 2px 0 rgba(255,255,255,.4); transition: transform .16s, box-shadow .16s, filter .16s; }
 .primary-button:hover { transform: translateY(-2px); filter: saturate(1.08) brightness(1.03); box-shadow: 0 8px 0 #ce563e, 0 14px 24px rgba(225,95,66,.25), inset 0 2px 0 rgba(255,255,255,.45); }
 .primary-button:active { transform: translateY(4px); box-shadow: 0 2px 0 #ce563e; }
