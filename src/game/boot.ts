@@ -60,6 +60,8 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
   };
   let questions: Question[] = [snapshot.question];
   let feedbackTimer = 0;
+  let feedbackSpeechComplete = true;
+  let feedbackSpeechId = 0;
   let autoTarget: number | null = null;
   let pendingAnswer: number | null = null;
   let moving = false;
@@ -72,7 +74,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
   };
 
   const speak = (text: string) => {
-    speakIndonesian(text, snapshot.muted);
+    return speakIndonesian(text, snapshot.muted);
   };
 
   const speakCurrentQuestion = () => {
@@ -108,6 +110,8 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       answered: null,
     };
     feedbackTimer = 0;
+    feedbackSpeechId += 1;
+    feedbackSpeechComplete = true;
     autoTarget = null;
     pendingAnswer = null;
     world.resetFox();
@@ -141,14 +145,18 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       answered: index,
       progress,
     };
-    feedbackTimer = correct ? 1.55 : 2.15;
+    feedbackTimer = correct ? 2.2 : 2.8;
     if (correct) writeProgress(progress);
     world.setFeedback(snapshot.feedback, index, snapshot.question.correct);
     audio.sfx(correct ? "win" : "hit");
     const correctAnswer = snapshot.question.options[snapshot.question.correct]?.label ?? "";
-    speak(correct
+    const speechId = ++feedbackSpeechId;
+    feedbackSpeechComplete = false;
+    void speak(correct
       ? `Hebat! Jawabanmu benar. ${correctAnswer}.`
-      : `Belum tepat. Jawaban yang benar adalah ${correctAnswer}.`);
+      : `Belum tepat. Jawaban yang benar adalah ${correctAnswer}.`).then(() => {
+        if (speechId === feedbackSpeechId) feedbackSpeechComplete = true;
+      });
     emit();
   };
 
@@ -298,7 +306,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       if (snapshot.phase === "playing") {
         if (snapshot.feedback !== "idle") {
           feedbackTimer -= dt;
-          if (feedbackTimer <= 0) advance();
+          if (feedbackTimer <= 0 && feedbackSpeechComplete) advance();
         } else {
           if (input.consumeAction("Digit1") || input.consumeAction("Numpad1")) choose(0);
           if (input.consumeAction("Digit2") || input.consumeAction("Numpad2")) choose(1);

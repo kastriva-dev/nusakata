@@ -41,18 +41,34 @@ export function setCountingAnswerReadPreference(shouldRead: boolean): void {
   }
 }
 
-export function speakIndonesian(text: string, muted = false): void {
-  if (muted || typeof window === "undefined" || !("speechSynthesis" in window)) return;
+export function speakIndonesian(text: string, muted = false): Promise<void> {
+  if (muted || typeof window === "undefined" || !("speechSynthesis" in window)) return Promise.resolve();
   const voices = getIndonesianVoices();
-  if (voices.length === 0) return;
+  if (voices.length === 0) return Promise.resolve();
 
   const preferredURI = getPreferredIndonesianVoiceURI();
   const voice = voices.find((candidate) => candidate.voiceURI === preferredURI) ?? voices[0];
-  window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.voice = voice;
-  utterance.lang = voice.lang || "id-ID";
-  utterance.rate = 0.82;
-  utterance.pitch = 1.08;
-  window.speechSynthesis.speak(utterance);
+  const synthesis = window.speechSynthesis;
+  synthesis.cancel();
+
+  return new Promise((resolve) => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    let settled = false;
+    const timeout = window.setTimeout(finish, 15000);
+
+    function finish() {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
+      resolve();
+    }
+
+    utterance.voice = voice;
+    utterance.lang = voice.lang || "id-ID";
+    utterance.rate = 0.82;
+    utterance.pitch = 1.08;
+    utterance.onend = finish;
+    utterance.onerror = finish;
+    synthesis.speak(utterance);
+  });
 }
