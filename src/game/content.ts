@@ -22,6 +22,7 @@ export interface ProgressData {
   completed: GameMode[];
   best: Partial<Record<GameMode, number>>;
   completedLevels: number[];
+  completedMathLevels: number[];
 }
 
 export interface GameSnapshot {
@@ -38,6 +39,7 @@ export interface GameSnapshot {
   selected: number;
   feedback: "idle" | "correct" | "wrong";
   answered: number | null;
+  missedQuestions: Question[];
   muted: boolean;
   progress: ProgressData;
 }
@@ -48,6 +50,7 @@ export type GameAction =
   | { type: "show-modes" }
   | { type: "home" }
   | { type: "start"; level: number }
+  | { type: "review-missed" }
   | { type: "answer"; index: number }
   | { type: "pause" }
   | { type: "resume" }
@@ -136,6 +139,8 @@ const BANK: Record<GameMode, Question[]> = {
     { prompt: "Ada berapa bunga?", display: "🌼 🌼", spoken: "Hitung bunganya. Ada dua bunga.", options: [text("1"), text("2"), text("3")], correct: 1 },
     { prompt: "Berapa hasilnya?", display: "4 + 2", visual: "🟢🟢🟢🟢  +  🟢🟢", spoken: "Empat ditambah dua sama dengan enam.", spokenPrompt: "Empat ditambah dua. Berapa hasilnya?", options: [text("5"), text("6"), text("7")], correct: 1 },
     { prompt: "Ada berapa ikan?", display: "🐟 🐟 🐟 🐟 🐟 🐟", spoken: "Hitung ikannya. Ada enam ikan.", options: [text("5"), text("6"), text("7")], correct: 1 },
+    { prompt: "Berapa hasilnya?", display: "1 + 3", visual: "🍓  +  🍓🍓🍓", spoken: "Satu ditambah tiga sama dengan empat.", spokenPrompt: "Satu ditambah tiga. Berapa hasilnya?", options: [text("3"), text("4"), text("5")], correct: 1 },
+    { prompt: "Berapa hasilnya?", display: "5 + 2", visual: "⭐ ⭐ ⭐ ⭐ ⭐  +  ⭐ ⭐", spoken: "Lima ditambah dua sama dengan tujuh.", spokenPrompt: "Lima ditambah dua. Berapa hasilnya?", options: [text("6"), text("7"), text("8")], correct: 1 },
     { prompt: "Berapa hasil pengurangan ini?", display: "5 − 2", visual: "🍊🍊🍊🍊🍊  −  🍊🍊", spoken: "Lima dikurangi dua sama dengan tiga.", spokenPrompt: "Lima dikurangi dua. Berapa hasilnya?", options: [text("2"), text("3"), text("4")], correct: 1 },
     { prompt: "Berapa hasil pengurangan ini?", display: "4 − 1", visual: "🍎🍎🍎🍎  −  🍎", spoken: "Empat dikurangi satu sama dengan tiga.", spokenPrompt: "Empat dikurangi satu. Berapa hasilnya?", options: [text("3"), text("2"), text("4")], correct: 0 },
     { prompt: "Berapa hasil pengurangan ini?", display: "6 − 3", visual: "⭐ ⭐ ⭐ ⭐ ⭐ ⭐  −  ⭐ ⭐ ⭐", spoken: "Enam dikurangi tiga sama dengan tiga.", spokenPrompt: "Enam dikurangi tiga. Berapa hasilnya?", options: [text("4"), text("3"), text("2")], correct: 1 },
@@ -235,11 +240,27 @@ export const LESSONS: Lesson[] = [
   ]),
 ];
 
+export const CURRICULUM_CHAPTERS = [
+  { title: "Huruf A sampai Z", description: "Kenali nama dan pasangan huruf", lessons: LESSONS.slice(0, 26) },
+  { title: "Lima Huruf Vokal", description: "A, I, U, E, dan O", lessons: LESSONS.slice(26, 27) },
+  { title: "Suku Kata", description: "Latihan ba, bi, bu, dan seterusnya", lessons: LESSONS.slice(27, 46) },
+  { title: "Huruf Q dan X", description: "Kenali huruf yang jarang digunakan", lessons: LESSONS.slice(46, 47) },
+  { title: "Rangkai Dua Suku Kata", description: "Susun suku kata menjadi kata", lessons: LESSONS.slice(47, 48) },
+  { title: "Kata", description: "Baca kata sehari-hari dan kata yang lebih panjang", lessons: LESSONS.slice(48, 50) },
+  { title: "Frasa", description: "Gabungkan kata menjadi frasa", lessons: LESSONS.slice(50, 51) },
+  { title: "Kalimat", description: "Baca kalimat sederhana sampai selesai", lessons: LESSONS.slice(51, 52) },
+];
+
 export const COUNTING_LEVEL = LESSONS.length + 1;
-export const COUNTING_LESSON = makeLesson(COUNTING_LEVEL, "hitung", "Pulau Berhitung", "Angka, penjumlahan, dan pengurangan", BANK.hitung);
+export const COUNTING_LESSONS: Lesson[] = [
+  makeLesson(COUNTING_LEVEL, "hitung", "Menghitung Benda", "Kenali jumlah benda dari satu sampai enam", BANK.hitung.filter((question) => !question.display.includes("+") && !question.display.includes("−"))),
+  makeLesson(COUNTING_LEVEL + 1, "hitung", "Penjumlahan", "Gabungkan dua kelompok benda", BANK.hitung.filter((question) => question.display.includes("+"))),
+  makeLesson(COUNTING_LEVEL + 2, "hitung", "Pengurangan", "Kurangi benda, lalu hitung sisanya", BANK.hitung.filter((question) => question.display.includes("−"))),
+];
 
 export function getLesson(level: number): Lesson {
-  if (level === COUNTING_LEVEL) return COUNTING_LESSON;
+  const countingLesson = COUNTING_LESSONS.find((lesson) => lesson.level === level);
+  if (countingLesson) return countingLesson;
   return LESSONS.find((lesson) => lesson.level === level) ?? LESSONS[0];
 }
 
@@ -265,8 +286,9 @@ export const INITIAL_SNAPSHOT: GameSnapshot = {
   selected: 1,
   feedback: "idle",
   answered: null,
+  missedQuestions: [],
   muted: false,
-  progress: { version: 2, totalStars: 0, completed: [], best: {}, completedLevels: [] },
+  progress: { version: 2, totalStars: 0, completed: [], best: {}, completedLevels: [], completedMathLevels: [] },
 };
 
 function mulberry32(seed: number): () => number {
@@ -336,11 +358,24 @@ export function makeRound(mode: GameMode, level?: number): Question[] {
   });
 }
 
+export function makeRoundFromQuestions(questions: Question[]): Question[] {
+  const random = mulberry32((Date.now() ^ questions.length * 104729) >>> 0);
+  return shuffle(questions, random).map((question) => {
+    const correctOption = question.options[question.correct];
+    const options = shuffle(question.options, random);
+    return {
+      ...question,
+      options,
+      correct: options.findIndex((option) => option.label === correctOption.label && option.emoji === correctOption.emoji),
+    };
+  });
+}
+
 export function readProgress(): ProgressData {
   const fallback = INITIAL_SNAPSHOT.progress;
   try {
     const raw = localStorage.getItem("nusakata.progress.v2") ?? localStorage.getItem("nusakata.progress.v1");
-    if (!raw) return { ...fallback, completed: [], best: {}, completedLevels: [] };
+    if (!raw) return { ...fallback, completed: [], best: {}, completedLevels: [], completedMathLevels: [] };
     const parsed = JSON.parse(raw) as Partial<ProgressData>;
     const validModes = Array.isArray(parsed.completed)
       ? parsed.completed.filter((m): m is GameMode => typeof m === "string" && m in MODE_INFO)
@@ -348,6 +383,11 @@ export function readProgress(): ProgressData {
     const completedLevels = Array.isArray(parsed.completedLevels)
       ? [...new Set(parsed.completedLevels.filter((level): level is number => Number.isInteger(level) && level >= 1 && level <= LESSONS.length))]
       : [];
+    const completedMathLevels = Array.isArray(parsed.completedMathLevels)
+      ? [...new Set(parsed.completedMathLevels.filter((level): level is number => COUNTING_LESSONS.some((lesson) => lesson.level === level)))]
+      : validModes.includes("hitung")
+        ? COUNTING_LESSONS.map((lesson) => lesson.level)
+        : [];
     return {
       version: 2,
       totalStars: typeof parsed.totalStars === "number" && Number.isFinite(parsed.totalStars)
@@ -355,9 +395,10 @@ export function readProgress(): ProgressData {
       completed: [...new Set(validModes)],
       best: parsed.best && typeof parsed.best === "object" ? parsed.best : {},
       completedLevels,
+      completedMathLevels,
     };
   } catch {
-    return { ...fallback, completed: [], best: {}, completedLevels: [] };
+    return { ...fallback, completed: [], best: {}, completedLevels: [], completedMathLevels: [] };
   }
 }
 

@@ -9,6 +9,7 @@ import {
   getLesson,
   LESSONS,
   makeRound,
+  makeRoundFromQuestions,
   readProgress,
   writeProgress,
   type GameAction,
@@ -59,6 +60,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     question: { ...INITIAL_SNAPSHOT.question, options: INITIAL_SNAPSHOT.question.options.map((o) => ({ ...o })) },
   };
   let questions: Question[] = [snapshot.question];
+  let isReviewRound = false;
   let feedbackTimer = 0;
   let feedbackSpeechComplete = true;
   let feedbackSpeechId = 0;
@@ -90,9 +92,10 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     emit();
   };
 
-  const startMode = (level = snapshot.level) => {
+  const startMode = (level = snapshot.level, reviewQuestions?: Question[]) => {
     const lesson = getLesson(level);
-    questions = makeRound(lesson.mode, level);
+    isReviewRound = !!reviewQuestions?.length;
+    questions = reviewQuestions?.length ? makeRoundFromQuestions(reviewQuestions) : makeRound(lesson.mode, level);
     snapshot = {
       ...snapshot,
       phase: "playing",
@@ -108,6 +111,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       selected: 1,
       feedback: "idle",
       answered: null,
+      missedQuestions: [],
     };
     feedbackTimer = 0;
     feedbackSpeechId += 1;
@@ -132,9 +136,12 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     const correct = index === snapshot.question.correct;
     const hearts = correct ? snapshot.hearts : snapshot.hearts - 1;
     const correctAnswers = snapshot.correctAnswers + (correct ? 1 : 0);
-    const runStars = snapshot.runStars + (correct ? 1 : 0);
+    const runStars = snapshot.runStars + (correct && !isReviewRound ? 1 : 0);
     const progress = { ...snapshot.progress, best: { ...snapshot.progress.best }, completed: [...snapshot.progress.completed] };
-    if (correct) progress.totalStars += 1;
+    if (correct && !isReviewRound) progress.totalStars += 1;
+    const missedQuestions = correct || snapshot.missedQuestions.some((question) => question.prompt === snapshot.question.prompt && question.display === snapshot.question.display)
+      ? snapshot.missedQuestions
+      : [...snapshot.missedQuestions, snapshot.question];
     snapshot = {
       ...snapshot,
       hearts,
@@ -143,10 +150,11 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       streak: correct ? snapshot.streak + 1 : 0,
       feedback: correct ? "correct" : "wrong",
       answered: index,
+      missedQuestions,
       progress,
     };
     feedbackTimer = correct ? 2.2 : 2.8;
-    if (correct) writeProgress(progress);
+    if (correct && !isReviewRound) writeProgress(progress);
     world.setFeedback(snapshot.feedback, index, snapshot.question.correct);
     audio.sfx(correct ? "win" : "hit");
     const correctAnswer = snapshot.question.options[snapshot.question.correct]?.label ?? "";
@@ -169,6 +177,12 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
       return;
     }
     if (snapshot.questionIndex >= snapshot.totalQuestions - 1) {
+      if (isReviewRound) {
+        world.burst(world.fox.root.position);
+        audio.sfx("win");
+        setPhase("victory");
+        return;
+      }
       const completed = snapshot.progress.completed.includes(snapshot.mode)
         ? snapshot.progress.completed
         : [...snapshot.progress.completed, snapshot.mode];
@@ -178,10 +192,14 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
           ? snapshot.progress.completedLevels
           : [...snapshot.progress.completedLevels, snapshot.level]
         : snapshot.progress.completedLevels;
+      const completedMathLevels = snapshot.mode === "hitung"
+        ? [...new Set([...snapshot.progress.completedMathLevels, snapshot.level])]
+        : snapshot.progress.completedMathLevels;
       const progress = {
         ...snapshot.progress,
         completed,
         completedLevels,
+        completedMathLevels,
         best: { ...snapshot.progress.best, [snapshot.mode]: Math.max(previousBest, snapshot.correctAnswers) },
       };
       snapshot = { ...snapshot, progress };
@@ -238,6 +256,9 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         setPhase("title");
         break;
       case "start": startMode(action.level); break;
+      case "review-missed":
+        if (snapshot.missedQuestions.length > 0) startMode(snapshot.level, snapshot.missedQuestions);
+        break;
       case "answer": choose(action.index); break;
       case "pause":
         if (snapshot.phase === "playing") {

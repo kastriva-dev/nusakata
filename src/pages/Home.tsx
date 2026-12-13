@@ -5,6 +5,7 @@ import {
   BookOpen,
   Calculator,
   Check,
+  ChevronDown,
   Heart,
   Keyboard,
   Lock,
@@ -21,7 +22,7 @@ import {
   X,
 } from 'lucide-react'
 import { startGame, stopGame, sendGameAction } from '@/game/boot'
-import { COUNTING_LEVEL, getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
+import { COUNTING_LESSONS, CURRICULUM_CHAPTERS, getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
 import { getCountingAnswerReadPreference, getIndonesianVoices, getPreferredIndonesianVoiceURI, setCountingAnswerReadPreference, setPreferredIndonesianVoiceURI, speakIndonesian } from '@/game/speech'
 
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -58,6 +59,7 @@ export default function Home() {
   const [indonesianVoices, setIndonesianVoices] = useState<SpeechSynthesisVoice[]>([])
   const [selectedVoiceURI, setSelectedVoiceURI] = useState('')
   const [countingReadsAnswer, setCountingReadsAnswer] = useState(getCountingAnswerReadPreference)
+  const [openChapters, setOpenChapters] = useState<number[]>([])
 
   useEffect(() => {
     const refreshVoices = () => {
@@ -104,6 +106,19 @@ export default function Home() {
   const info = MODE_INFO[game.mode]
   const lesson = getLesson(game.level)
   const nextLevel = Math.min(game.progress.completedLevels.length + 1, LESSONS.length)
+  const nextCountingLesson = COUNTING_LESSONS.find((countingLesson) => countingLesson.level === game.level + 1)
+
+  useEffect(() => {
+    if (game.phase !== 'modes') return
+    const currentChapter = CURRICULUM_CHAPTERS.findIndex((chapter) => chapter.lessons.some((chapterLesson) => chapterLesson.level === nextLevel))
+    if (currentChapter >= 0) setOpenChapters([currentChapter])
+  }, [game.phase, nextLevel])
+
+  const toggleChapter = (chapterIndex: number) => {
+    setOpenChapters((opened) => opened.includes(chapterIndex)
+      ? opened.filter((index) => index !== chapterIndex)
+      : [...opened, chapterIndex])
+  }
   const isPlaying = game.phase === 'playing'
   const showWorldUI = isPlaying || game.phase === 'paused'
 
@@ -144,6 +159,16 @@ export default function Home() {
           {game.phase === 'title' && (
             <div className="total-stars glass" title="Bintang yang telah kamu kumpulkan">
               <img src="/assets/branding/rewards/star-badge.svg" alt="" /> <strong>{game.progress.totalStars}</strong>
+            </div>
+          )}
+          {game.phase !== 'title' && (
+            <div
+              className={`speech-status glass ${indonesianVoices.length > 0 ? 'speech-status--ready' : 'speech-status--missing'}`}
+              role="status"
+              title={indonesianVoices.length > 0 ? `Suara Indonesia aktif: ${indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI)?.name ?? 'tersedia'}` : 'Suara Indonesia belum tersedia. Kembali ke halaman awal untuk melihat petunjuk instalasi.'}
+            >
+              <Volume2 size={15} />
+              <span>{indonesianVoices.length > 0 ? `Suara ID · ${indonesianVoices.find((voice) => voice.voiceURI === selectedVoiceURI)?.name ?? 'Siap'}` : 'Suara ID belum tersedia'}</span>
             </div>
           )}
           {showWorldUI && <Hearts count={game.hearts} />}
@@ -226,12 +251,31 @@ export default function Home() {
               <div className="curriculum-progress__track"><span style={{ width: `${game.progress.completedLevels.length / LESSONS.length * 100}%` }} /></div>
               <button className="primary-button curriculum-continue" onClick={() => start(nextLevel)}>Lanjut Level {nextLevel}<ArrowRight size={20} /></button>
             </div>
-            <div className="counting-island-panel">
-              <button className="counting-shortcut" onClick={() => start(COUNTING_LEVEL)}>
+            <section className="counting-island-panel" aria-label="Tahapan Pulau Berhitung">
+              <div className="counting-stage-heading">
                 <span className="counting-shortcut__icon"><Calculator size={22} /></span>
-                <span className="counting-shortcut__copy"><strong>Pulau Berhitung</strong><small>Latihan angka, penjumlahan, dan pengurangan</small></span>
-                <span className="counting-shortcut__action">{game.progress.completed.includes('hitung') ? 'Main lagi' : 'Mulai'} <ArrowRight size={17} /></span>
-              </button>
+                <span className="counting-shortcut__copy"><strong>Pulau Berhitung</strong><small>Belajar berurutan: hitung, tambah, lalu kurangi</small></span>
+              </div>
+              <div className="counting-stage-grid">
+                {COUNTING_LESSONS.map((countingLesson, index) => {
+                  const completed = game.progress.completedMathLevels.includes(countingLesson.level)
+                  const unlocked = index === 0 || game.progress.completedMathLevels.includes(COUNTING_LESSONS[index - 1].level)
+                  return (
+                    <button
+                      key={countingLesson.level}
+                      className={`counting-stage ${completed ? 'counting-stage--complete' : ''} ${unlocked ? '' : 'counting-stage--locked'}`}
+                      onClick={() => unlocked && start(countingLesson.level)}
+                      disabled={!unlocked}
+                      aria-label={unlocked ? `${completed ? 'Ulangi' : 'Mulai'} tahap ${index + 1}: ${countingLesson.title}` : `${countingLesson.title}, selesaikan tahap sebelumnya lebih dulu`}
+                    >
+                      <span className="counting-stage__number">{completed ? <Check size={14} /> : String(index + 1).padStart(2, '0')}</span>
+                      <strong>{countingLesson.title}</strong>
+                      <small>{countingLesson.focus}</small>
+                      <span className="counting-stage__action">{completed ? 'Ulangi' : unlocked ? 'Mulai' : 'Terkunci'} <ArrowRight size={14} /></span>
+                    </button>
+                  )
+                })}
+              </div>
               <fieldset className="counting-speech-choice">
                 <legend>Pelafalan jawaban soal berhitung</legend>
                 <label>
@@ -249,34 +293,59 @@ export default function Home() {
                   Bacakan jawaban
                 </label>
               </fieldset>
-            </div>
-            <h2 className="curriculum-chapter"><BookOpen size={18} /> Jalur membaca <small>Huruf · suku kata · kata · kalimat</small></h2>
-            <div className="mode-grid curriculum-grid">
-              {LESSONS.map((lesson) => {
-                const modeInfo = MODE_INFO[lesson.mode]
-                const completed = game.progress.completedLevels.includes(lesson.level)
-                const unlocked = lesson.level === 1 || game.progress.completedLevels.includes(lesson.level - 1)
+            </section>
+            <h2 className="curriculum-chapter"><BookOpen size={18} /> Jalur membaca <small>8 bab · 52 level</small></h2>
+            <div className="curriculum-chapters">
+              {CURRICULUM_CHAPTERS.map((chapter, chapterIndex) => {
+                const isOpen = openChapters.includes(chapterIndex)
+                const completedCount = chapter.lessons.filter((chapterLesson) => game.progress.completedLevels.includes(chapterLesson.level)).length
+                const firstLevel = chapter.lessons[0]?.level
+                const unlocked = firstLevel === 1 || game.progress.completedLevels.includes(firstLevel - 1)
                 return (
-                  <button
-                    key={lesson.level}
-                    className={`mode-card mode-card--${lesson.mode} curriculum-card ${unlocked ? '' : 'curriculum-card--locked'}`}
-                    style={{ '--mode-color': modeInfo.color } as React.CSSProperties}
-                    onClick={() => unlocked && start(lesson.level)}
-                    disabled={!unlocked}
-                    aria-label={unlocked ? `Mulai level ${lesson.level}: ${lesson.title}` : `Level ${lesson.level}: ${lesson.title}, terkunci`}
-                  >
-                    <span className="mode-card__number">LEVEL {String(lesson.level).padStart(2, '0')}</span>
-                    {completed && <span className="mode-card__complete"><Check size={14} /> Selesai</span>}
-                    {!unlocked && <span className="curriculum-lock"><Lock size={14} /></span>}
-                    <span className="mode-card__icon curriculum-card__icon">{lesson.level <= 26 ? lesson.title.replace('Huruf ', '') : modeInfo.icon}</span>
-                    <strong>{lesson.title}</strong>
-                    <small>{lesson.focus}</small>
-                    <span className="mode-card__go"><Play size={15} fill="currentColor" /> {completed ? 'Ulangi' : unlocked ? 'Mulai' : 'Selesaikan level sebelumnya'}</span>
-                  </button>
+                  <section className={`curriculum-section ${unlocked ? '' : 'curriculum-section--locked'}`} key={chapter.title}>
+                    <button
+                      className="curriculum-section__toggle"
+                      onClick={() => toggleChapter(chapterIndex)}
+                      aria-expanded={isOpen}
+                      aria-controls={`curriculum-chapter-${chapterIndex}`}
+                    >
+                      <span className="curriculum-section__number">{String(chapterIndex + 1).padStart(2, '0')}</span>
+                      <span className="curriculum-section__copy"><strong>{chapter.title}</strong><small>{chapter.description}</small></span>
+                      <span className="curriculum-section__progress">{completedCount}/{chapter.lessons.length} selesai</span>
+                      <ChevronDown className={isOpen ? 'curriculum-section__chevron curriculum-section__chevron--open' : 'curriculum-section__chevron'} size={19} />
+                    </button>
+                    {isOpen && (
+                      <div className="mode-grid curriculum-grid" id={`curriculum-chapter-${chapterIndex}`}>
+                        {chapter.lessons.map((chapterLesson) => {
+                          const modeInfo = MODE_INFO[chapterLesson.mode]
+                          const completed = game.progress.completedLevels.includes(chapterLesson.level)
+                          const lessonUnlocked = chapterLesson.level === 1 || game.progress.completedLevels.includes(chapterLesson.level - 1)
+                          return (
+                            <button
+                              key={chapterLesson.level}
+                              className={`mode-card mode-card--${chapterLesson.mode} curriculum-card ${lessonUnlocked ? '' : 'curriculum-card--locked'}`}
+                              style={{ '--mode-color': modeInfo.color } as React.CSSProperties}
+                              onClick={() => lessonUnlocked && start(chapterLesson.level)}
+                              disabled={!lessonUnlocked}
+                              aria-label={lessonUnlocked ? `Mulai level ${chapterLesson.level}: ${chapterLesson.title}` : `Level ${chapterLesson.level}: ${chapterLesson.title}, terkunci`}
+                            >
+                              <span className="mode-card__number">LEVEL {String(chapterLesson.level).padStart(2, '0')}</span>
+                              {completed && <span className="mode-card__complete"><Check size={14} /> Selesai</span>}
+                              {!lessonUnlocked && <span className="curriculum-lock"><Lock size={14} /></span>}
+                              <span className="mode-card__icon curriculum-card__icon">{chapterLesson.level <= 26 ? chapterLesson.title.replace('Huruf ', '') : modeInfo.icon}</span>
+                              <strong>{chapterLesson.title}</strong>
+                              <small>{chapterLesson.focus}</small>
+                              <span className="mode-card__go"><Play size={15} fill="currentColor" /> {completed ? 'Ulangi' : lessonUnlocked ? 'Mulai' : 'Selesaikan level sebelumnya'}</span>
+                            </button>
+                          )
+                        })}
+                      </div>
+                    )}
+                  </section>
                 )
               })}
             </div>
-            <p className="curriculum-note">Setiap level berisi 15 soal. Di level huruf, soal mengulang huruf yang sudah dipelajari secara acak.</p>
+            <p className="curriculum-note">Setiap tahap berisi 15 soal. Huruf dipelajari kumulatif; berhitung dimulai dari menghitung benda, lalu penjumlahan dan pengurangan.</p>
             <div className="mode-footer">
               <span><Star size={17} fill="currentColor" /> {game.progress.totalStars} bintang terkumpul</span>
               <button className="text-button" onClick={() => setHelpOpen(true)}><img className="menu-icon-small" src="/assets/branding/icons/menu-help.svg" alt="" /> Cara bermain</button>
@@ -361,8 +430,15 @@ export default function Home() {
               <span><strong>{game.correctAnswers}/{game.totalQuestions}</strong> Jawaban benar</span>
               <span><strong>+{game.runStars}</strong> Bintang baru</span>
             </div>
+            {game.missedQuestions.length > 0 && (
+              <button className="secondary-button review-missed-button" onClick={() => sendGameAction({ type: 'review-missed' })}>
+                <RotateCcw size={18} /> Latih ulang {game.missedQuestions.length} soal yang salah
+              </button>
+            )}
             {game.mode === 'hitung'
-              ? <button className="primary-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Map size={21} /> Kembali ke jalur belajar <ArrowRight size={20} /></button>
+              ? nextCountingLesson
+                ? <button className="primary-button" onClick={() => start(nextCountingLesson.level)}><Calculator size={21} /> Lanjut {nextCountingLesson.title} <ArrowRight size={20} /></button>
+                : <button className="primary-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Map size={21} /> Tahap berhitung selesai <ArrowRight size={20} /></button>
               : game.level < LESSONS.length
               ? <button className="primary-button" onClick={() => start(nextLevel)}><Map size={21} /> Level Berikutnya <ArrowRight size={20} /></button>
               : <button className="primary-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Trophy size={21} /> Jalur Membaca Tamat</button>}
@@ -381,6 +457,11 @@ export default function Home() {
             <p>Tidak apa-apa salah. Setiap mencoba membuatmu makin pintar.</p>
             <div className="encouragement">Kamu sudah menjawab <strong>{game.correctAnswers} soal</strong> dengan benar! 🌱</div>
             <button className="primary-button" onClick={() => sendGameAction({ type: 'restart' })}><RotateCcw size={21} /> Coba Lagi</button>
+            {game.missedQuestions.length > 0 && (
+              <button className="secondary-button review-missed-button" onClick={() => sendGameAction({ type: 'review-missed' })}>
+                <BookOpen size={18} /> Latih ulang {game.missedQuestions.length} soal yang salah
+              </button>
+            )}
             <button className="text-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Map size={17} /> Pilih pulau lain</button>
           </section>
         </div>
