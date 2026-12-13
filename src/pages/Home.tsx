@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   ArrowRight,
   BookOpen,
+  Calculator,
   Check,
   Heart,
   Keyboard,
@@ -19,7 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { startGame, stopGame, sendGameAction } from '@/game/boot'
-import { getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
+import { COUNTING_LEVEL, getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
 import { getIndonesianVoices, getPreferredIndonesianVoiceURI, setPreferredIndonesianVoiceURI, speakIndonesian } from '@/game/speech'
 
 function Brand({ compact = false }: { compact?: boolean }) {
@@ -119,7 +120,7 @@ export default function Home() {
         {showWorldUI && (
           <div className="mission-status glass">
             <div className="mission-status__line">
-              <span style={{ color: info.color }}>Level {game.level}: {lesson.title}</span>
+              <span style={{ color: info.color }}>{game.mode === 'hitung' ? lesson.title : `Level ${game.level}: ${lesson.title}`}</span>
               <span>Soal {game.questionIndex + 1}/{game.totalQuestions}</span>
             </div>
             <div className="progress-track" aria-label={`Kemajuan ${game.questionIndex + 1} dari ${game.totalQuestions}`}>
@@ -216,6 +217,11 @@ export default function Home() {
               <div className="curriculum-progress__track"><span style={{ width: `${game.progress.completedLevels.length / LESSONS.length * 100}%` }} /></div>
               <button className="primary-button curriculum-continue" onClick={() => start(nextLevel)}>Lanjut Level {nextLevel}<ArrowRight size={20} /></button>
             </div>
+            <button className="counting-shortcut" onClick={() => start(COUNTING_LEVEL)}>
+              <span className="counting-shortcut__icon"><Calculator size={22} /></span>
+              <span className="counting-shortcut__copy"><strong>Pulau Berhitung</strong><small>Latihan angka, jumlah, dan penjumlahan</small></span>
+              <span className="counting-shortcut__action">{game.progress.completed.includes('hitung') ? 'Main lagi' : 'Mulai'} <ArrowRight size={17} /></span>
+            </button>
             <h2 className="curriculum-chapter"><BookOpen size={18} /> Jalur membaca <small>Huruf · suku kata · kata · kalimat</small></h2>
             <div className="mode-grid curriculum-grid">
               {LESSONS.map((lesson) => {
@@ -255,7 +261,7 @@ export default function Home() {
         <main className="play-screen" aria-hidden={game.phase === 'paused'}>
           <section className={`question-card question-card--${game.mode}`}>
             <div className="question-card__topline">
-              <span className="question-mode" style={{ backgroundColor: info.color }}>Level {game.level} · {lesson.title}</span>
+              <span className="question-mode" style={{ backgroundColor: info.color }}>{game.mode === 'hitung' ? lesson.title : `Level ${game.level} · ${lesson.title}`}</span>
               <button className="listen-button" onClick={() => sendGameAction({ type: 'speak' })} disabled={game.muted} title={game.muted ? 'Nyalakan suara untuk mendengar' : 'Ulangi bacaan soal'}>
                 <Volume2 size={18} /> Ulangi suara
               </button>
@@ -327,7 +333,9 @@ export default function Home() {
               <span><strong>{game.correctAnswers}/{game.totalQuestions}</strong> Jawaban benar</span>
               <span><strong>+{game.runStars}</strong> Bintang baru</span>
             </div>
-            {game.level < LESSONS.length
+            {game.mode === 'hitung'
+              ? <button className="primary-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Map size={21} /> Kembali ke jalur belajar <ArrowRight size={20} /></button>
+              : game.level < LESSONS.length
               ? <button className="primary-button" onClick={() => start(nextLevel)}><Map size={21} /> Level Berikutnya <ArrowRight size={20} /></button>
               : <button className="primary-button" onClick={() => sendGameAction({ type: 'show-modes' })}><Trophy size={21} /> Jalur Membaca Tamat</button>}
             <button className="text-button" onClick={() => sendGameAction({ type: 'show-modes' })}>Lihat semua level</button>

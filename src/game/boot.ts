@@ -154,9 +154,11 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         ? snapshot.progress.completed
         : [...snapshot.progress.completed, snapshot.mode];
       const previousBest = snapshot.progress.best[snapshot.mode] ?? 0;
-      const completedLevels = snapshot.progress.completedLevels.includes(snapshot.level)
-        ? snapshot.progress.completedLevels
-        : [...snapshot.progress.completedLevels, snapshot.level];
+      const completedLevels = snapshot.level > 0 && snapshot.level <= LESSONS.length
+        ? snapshot.progress.completedLevels.includes(snapshot.level)
+          ? snapshot.progress.completedLevels
+          : [...snapshot.progress.completedLevels, snapshot.level]
+        : snapshot.progress.completedLevels;
       const progress = {
         ...snapshot.progress,
         completed,

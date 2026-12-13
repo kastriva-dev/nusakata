@@ -229,7 +229,11 @@ export const LESSONS: Lesson[] = [
   ]),
 ];
 
+export const COUNTING_LEVEL = LESSONS.length + 1;
+export const COUNTING_LESSON = makeLesson(COUNTING_LEVEL, "hitung", "Pulau Berhitung", "Angka, jumlah, dan penjumlahan", BANK.hitung);
+
 export function getLesson(level: number): Lesson {
+  if (level === COUNTING_LEVEL) return COUNTING_LESSON;
   return LESSONS.find((lesson) => lesson.level === level) ?? LESSONS[0];
 }
 
