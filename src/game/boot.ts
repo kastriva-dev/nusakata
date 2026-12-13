@@ -3,7 +3,7 @@ import { GameLoop } from "./engine";
 import { Input } from "./input";
 import { AudioSystem } from "./audio";
 import { NusaWorld } from "./world";
-import { speakIndonesian } from "./speech";
+import { getCountingAnswerReadPreference, speakIndonesian } from "./speech";
 import {
   INITIAL_SNAPSHOT,
   getLesson,
@@ -75,6 +75,13 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     speakIndonesian(text, snapshot.muted);
   };
 
+  const speakCurrentQuestion = () => {
+    const text = snapshot.mode === "hitung" && !getCountingAnswerReadPreference()
+      ? snapshot.question.prompt
+      : snapshot.question.spoken;
+    speak(text);
+  };
+
   const setPhase = (phase: GameSnapshot["phase"]) => {
     snapshot = { ...snapshot, phase };
     world.setPhase(phase);
@@ -109,7 +116,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     world.setQuestion(questions[0]);
     audio.sfx("ui");
     audio.startMusic();
-    speak(snapshot.question.spoken);
+    speakCurrentQuestion();
     emit();
   };
 
@@ -185,7 +192,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     world.setSelection(1);
     world.setQuestion(snapshot.question);
     audio.sfx("pickup");
-    speak(snapshot.question.spoken);
+    speakCurrentQuestion();
     emit();
   };
 
@@ -239,7 +246,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         snapshot = { ...snapshot, muted: audio.muted };
         emit();
         break;
-      case "speak": speak(snapshot.question.spoken); break;
+      case "speak": speakCurrentQuestion(); break;
       case "reset-progress":
         try {
           localStorage.removeItem("nusakata.progress.v1");

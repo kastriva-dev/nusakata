@@ -1,4 +1,5 @@
 const VOICE_STORAGE_KEY = "nusakata.speech.indonesianVoice";
+const COUNTING_ANSWER_STORAGE_KEY = "nusakata.counting.readAnswers";
 
 export function getIndonesianVoices(): SpeechSynthesisVoice[] {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return [];
@@ -21,6 +22,22 @@ export function setPreferredIndonesianVoiceURI(voiceURI: string): void {
     else localStorage.removeItem(VOICE_STORAGE_KEY);
   } catch {
     // Voice selection still works for the current page if storage is unavailable.
+  }
+}
+
+export function getCountingAnswerReadPreference(): boolean {
+  try {
+    return localStorage.getItem(COUNTING_ANSWER_STORAGE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function setCountingAnswerReadPreference(shouldRead: boolean): void {
+  try {
+    localStorage.setItem(COUNTING_ANSWER_STORAGE_KEY, shouldRead ? "1" : "0");
+  } catch {
+    // The selected option still remains active in the current page state.
   }
 }
 

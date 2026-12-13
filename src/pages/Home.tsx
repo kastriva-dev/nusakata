@@ -21,7 +21,7 @@ import {
 } from 'lucide-react'
 import { startGame, stopGame, sendGameAction } from '@/game/boot'
 import { COUNTING_LEVEL, getLesson, INITIAL_SNAPSHOT, LESSONS, MODE_INFO, type GameSnapshot } from '@/game/content'
-import { getIndonesianVoices, getPreferredIndonesianVoiceURI, setPreferredIndonesianVoiceURI, speakIndonesian } from '@/game/speech'
+import { getCountingAnswerReadPreference, getIndonesianVoices, getPreferredIndonesianVoiceURI, setCountingAnswerReadPreference, setPreferredIndonesianVoiceURI, speakIndonesian } from '@/game/speech'
 
 function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -56,6 +56,7 @@ export default function Home() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [indonesianVoices, setIndonesianVoices] = useState<SpeechSynthesisVoice[]>([])
   const [selectedVoiceURI, setSelectedVoiceURI] = useState('')
+  const [countingReadsAnswer, setCountingReadsAnswer] = useState(getCountingAnswerReadPreference)
 
   useEffect(() => {
     const refreshVoices = () => {
@@ -217,11 +218,30 @@ export default function Home() {
               <div className="curriculum-progress__track"><span style={{ width: `${game.progress.completedLevels.length / LESSONS.length * 100}%` }} /></div>
               <button className="primary-button curriculum-continue" onClick={() => start(nextLevel)}>Lanjut Level {nextLevel}<ArrowRight size={20} /></button>
             </div>
-            <button className="counting-shortcut" onClick={() => start(COUNTING_LEVEL)}>
-              <span className="counting-shortcut__icon"><Calculator size={22} /></span>
-              <span className="counting-shortcut__copy"><strong>Pulau Berhitung</strong><small>Latihan angka, jumlah, dan penjumlahan</small></span>
-              <span className="counting-shortcut__action">{game.progress.completed.includes('hitung') ? 'Main lagi' : 'Mulai'} <ArrowRight size={17} /></span>
-            </button>
+            <div className="counting-island-panel">
+              <button className="counting-shortcut" onClick={() => start(COUNTING_LEVEL)}>
+                <span className="counting-shortcut__icon"><Calculator size={22} /></span>
+                <span className="counting-shortcut__copy"><strong>Pulau Berhitung</strong><small>Latihan angka, jumlah, dan penjumlahan</small></span>
+                <span className="counting-shortcut__action">{game.progress.completed.includes('hitung') ? 'Main lagi' : 'Mulai'} <ArrowRight size={17} /></span>
+              </button>
+              <fieldset className="counting-speech-choice">
+                <legend>Pelafalan jawaban soal berhitung</legend>
+                <label>
+                  <input type="radio" name="counting-answer-speech" checked={!countingReadsAnswer} onChange={() => {
+                    setCountingReadsAnswer(false)
+                    setCountingAnswerReadPreference(false)
+                  }} />
+                  Jangan bacakan jawaban
+                </label>
+                <label>
+                  <input type="radio" name="counting-answer-speech" checked={countingReadsAnswer} onChange={() => {
+                    setCountingReadsAnswer(true)
+                    setCountingAnswerReadPreference(true)
+                  }} />
+                  Bacakan jawaban
+                </label>
+              </fieldset>
+            </div>
             <h2 className="curriculum-chapter"><BookOpen size={18} /> Jalur membaca <small>Huruf · suku kata · kata · kalimat</small></h2>
             <div className="mode-grid curriculum-grid">
               {LESSONS.map((lesson) => {
