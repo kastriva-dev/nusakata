@@ -86,6 +86,17 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     speak(text);
   };
 
+  const speakCurrentFeedback = () => {
+    const correctAnswer = snapshot.question.options[snapshot.question.correct]?.label ?? "";
+    const speechId = ++feedbackSpeechId;
+    feedbackSpeechComplete = false;
+    void speak(snapshot.feedback === "correct"
+      ? `Hebat! Jawabanmu benar. ${correctAnswer}.`
+      : `Belum tepat. Jawaban yang benar adalah ${correctAnswer}.`).then(() => {
+      if (speechId === feedbackSpeechId) feedbackSpeechComplete = true;
+    });
+  };
+
   const setPhase = (phase: GameSnapshot["phase"]) => {
     snapshot = { ...snapshot, phase };
     world.setPhase(phase);
@@ -157,14 +168,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
     if (correct && !isReviewRound) writeProgress(progress);
     world.setFeedback(snapshot.feedback, index, snapshot.question.correct);
     audio.sfx(correct ? "win" : "hit");
-    const correctAnswer = snapshot.question.options[snapshot.question.correct]?.label ?? "";
-    const speechId = ++feedbackSpeechId;
-    feedbackSpeechComplete = false;
-    void speak(correct
-      ? `Hebat! Jawabanmu benar. ${correctAnswer}.`
-      : `Belum tepat. Jawaban yang benar adalah ${correctAnswer}.`).then(() => {
-        if (speechId === feedbackSpeechId) feedbackSpeechComplete = true;
-      });
+    speakCurrentFeedback();
     emit();
   };
 
@@ -280,6 +284,9 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
         emit();
         break;
       case "speak": speakCurrentQuestion(); break;
+      case "speak-feedback":
+        if (snapshot.feedback !== "idle") speakCurrentFeedback();
+        break;
       case "reset-progress":
         try {
           localStorage.removeItem("nusakata.progress.v1");

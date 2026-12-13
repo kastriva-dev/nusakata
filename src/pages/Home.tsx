@@ -7,6 +7,7 @@ import {
   Check,
   ChevronDown,
   Heart,
+  Download,
   Keyboard,
   Lock,
   Map,
@@ -52,6 +53,11 @@ function SoundButton({ muted }: { muted: boolean }) {
   )
 }
 
+interface InstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: 'accepted' | 'dismissed'; platform: string }>;
+}
+
 export default function Home() {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [game, setGame] = useState<GameSnapshot>(INITIAL_SNAPSHOT)
@@ -60,6 +66,8 @@ export default function Home() {
   const [selectedVoiceURI, setSelectedVoiceURI] = useState('')
   const [countingReadsAnswer, setCountingReadsAnswer] = useState(getCountingAnswerReadPreference)
   const [openChapters, setOpenChapters] = useState<number[]>([])
+  const [installPrompt, setInstallPrompt] = useState<InstallPromptEvent | null>(null)
+  const [appInstalled, setAppInstalled] = useState(false)
 
   useEffect(() => {
     const refreshVoices = () => {
@@ -86,6 +94,27 @@ export default function Home() {
   }, [])
 
   useEffect(() => {
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+    setAppInstalled(isStandalone)
+
+    const onInstallAvailable = (event: Event) => {
+      event.preventDefault()
+      setInstallPrompt(event as InstallPromptEvent)
+    }
+    const onInstalled = () => {
+      setAppInstalled(true)
+      setInstallPrompt(null)
+    }
+
+    window.addEventListener('beforeinstallprompt', onInstallAvailable)
+    window.addEventListener('appinstalled', onInstalled)
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onInstallAvailable)
+      window.removeEventListener('appinstalled', onInstalled)
+    }
+  }, [])
+
+  useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
     startGame(canvas, setGame)
@@ -96,6 +125,16 @@ export default function Home() {
     setHelpOpen(false)
     sendGameAction({ type: 'start', level })
   }
+
+  const installApp = async () => {
+    if (!installPrompt) return
+    await installPrompt.prompt()
+    const choice = await installPrompt.userChoice
+    if (choice.outcome === 'accepted') setAppInstalled(true)
+    setInstallPrompt(null)
+  }
+
+  const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 
   const resetProgress = () => {
     if (window.confirm('Hapus semua bintang dan kemajuan belajar di browser ini?')) {
@@ -228,6 +267,14 @@ export default function Home() {
             <button className="text-button" onClick={() => setHelpOpen(true)}>
               <img className="menu-icon-small" src="/assets/branding/icons/menu-help.svg" alt="" /> Cara bermain
             </button>
+            {!appInstalled && installPrompt && (
+              <button className="install-app-button" onClick={() => void installApp()}>
+                <Download size={16} /> Pasang aplikasi di perangkat
+              </button>
+            )}
+            {!appInstalled && !installPrompt && isAppleMobile && (
+              <p className="install-app-hint"><Download size={14} /> Di Safari: tekan <b>Bagikan</b>, lalu <b>Tambahkan ke Layar Utama</b>.</p>
+            )}
             <p className="local-note">Progres tersimpan otomatis di perangkat ini.</p>
             <a className="kastriva-link" href="https://kastriva.web.id" target="_blank" rel="noopener noreferrer">Kunjungi kastriva.web.id <ArrowRight size={14} /></a>
           </section>
@@ -359,8 +406,8 @@ export default function Home() {
           <section className={`question-card question-card--${game.mode}`}>
             <div className="question-card__topline">
               <span className="question-mode" style={{ backgroundColor: info.color }}>{game.mode === 'hitung' ? lesson.title : `Level ${game.level} · ${lesson.title}`}</span>
-              <button className="listen-button" onClick={() => sendGameAction({ type: 'speak' })} disabled={game.muted} title={game.muted ? 'Nyalakan suara untuk mendengar' : 'Ulangi bacaan soal'}>
-                <Volume2 size={18} /> Ulangi suara
+              <button className="listen-button" onClick={() => sendGameAction({ type: game.feedback === 'idle' ? 'speak' : 'speak-feedback' })} disabled={game.muted} title={game.muted ? 'Nyalakan suara untuk mendengar' : game.feedback === 'idle' ? 'Ulangi bacaan soal' : 'Ulangi suara jawaban'}>
+                <Volume2 size={18} /> {game.feedback === 'idle' ? 'Ulangi suara' : 'Ulangi jawaban'}
               </button>
             </div>
             <p>{game.question.prompt}</p>
@@ -369,8 +416,8 @@ export default function Home() {
           </section>
 
           <div className={`feedback-banner feedback-banner--${game.feedback}`} role="status" aria-live="polite">
-            {game.feedback === 'correct' && <><img src="/assets/branding/mascot/kata-wave.png" alt="" /><span>🌟</span><strong>Hebat! Jawabanmu benar!</strong></>}
-            {game.feedback === 'wrong' && <><img src="/assets/branding/mascot/kata-wave.png" alt="" /><span>💡</span><strong>Belum tepat. Yang benar {game.question.options[game.question.correct].label}.</strong></>}
+            {game.feedback === 'correct' && <><img src="/assets/branding/mascot/kata-wave.png" alt="" /><span>🌟</span><strong>Hebat! Jawabanmu benar!</strong><span className="feedback-answer">{game.question.options[game.question.correct].label}</span></>}
+            {game.feedback === 'wrong' && <><img src="/assets/branding/mascot/kata-wave.png" alt="" /><span>💡</span><strong>Belum tepat. Jawaban yang benar:</strong><span className="feedback-answer">{game.question.options[game.question.correct].label}</span></>}
           </div>
 
           <section className="answers" aria-label="Pilihan jawaban">

@@ -57,6 +57,7 @@ export type GameAction =
   | { type: "restart" }
   | { type: "toggle-mute" }
   | { type: "speak" }
+  | { type: "speak-feedback" }
   | { type: "reset-progress" };
 
 export const MODE_INFO: Record<GameMode, {
