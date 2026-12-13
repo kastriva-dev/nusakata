@@ -28,7 +28,7 @@ function Brand({ compact = false }: { compact?: boolean }) {
     <div className={`brand ${compact ? 'brand--compact' : ''}`}>
       <span className="brand__mark" aria-hidden="true"><span>A</span><Sparkles size={15} /></span>
       <span className="brand__name">Nusa<span>Kata</span></span>
-      {!compact && <span className="brand__edition">3D</span>}
+      <span className="brand__edition">by Kastriva</span>
     </div>
   )
 }
@@ -140,6 +140,7 @@ export default function Home() {
               <HelpCircle size={18} /> Cara bermain
             </button>
             <p className="local-note">Progres tersimpan otomatis di perangkat ini.</p>
+            <a className="kastriva-link" href="https://kastriva.web.id" target="_blank" rel="noopener noreferrer">Kunjungi kastriva.web.id <ArrowRight size={14} /></a>
           </section>
           <div className="character-caption" aria-hidden="true">
             <span>Hai! Aku <strong>Kata</strong> 👋</span>

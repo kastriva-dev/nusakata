@@ -66,6 +66,8 @@ button:focus-visible { outline: 4px solid rgba(62, 116, 232, 0.75); outline-offs
 .text-button:hover { color: var(--purple); background: rgba(126,105,215,.08); }
 .hero-card > .text-button { display: flex; margin: 12px auto 0; }
 .local-note { margin: 7px 0 0; text-align: center; color: #8a94a6; font-size: 10px; }
+.kastriva-link { width: fit-content; margin: 8px auto 0; display: flex; align-items: center; gap: 5px; color: #6753b8; font-size: 12px; font-weight: 900; text-decoration: none; }
+.kastriva-link:hover { color: #44318f; text-decoration: underline; }
 .character-caption { position: absolute; left: 67%; bottom: 15%; transform: translateX(-50%) rotate(2deg); padding: 13px 20px; border-radius: 18px 18px 18px 4px; background: rgba(255,255,255,.91); box-shadow: 0 10px 25px rgba(40,70,90,.13); text-align: center; animation: float-caption 3s ease-in-out infinite; }
 .character-caption::after { content: ""; position: absolute; left: 18px; bottom: -10px; border-width: 12px 12px 0 0; border-style: solid; border-color: rgba(255,255,255,.91) transparent transparent transparent; }
 .character-caption span, .character-caption small { display: block; }
