@@ -221,7 +221,7 @@ export default function Home() {
             <div className="counting-island-panel">
               <button className="counting-shortcut" onClick={() => start(COUNTING_LEVEL)}>
                 <span className="counting-shortcut__icon"><Calculator size={22} /></span>
-                <span className="counting-shortcut__copy"><strong>Pulau Berhitung</strong><small>Latihan angka, jumlah, dan penjumlahan</small></span>
+                <span className="counting-shortcut__copy"><strong>Pulau Berhitung</strong><small>Latihan angka, penjumlahan, dan pengurangan</small></span>
                 <span className="counting-shortcut__action">{game.progress.completed.includes('hitung') ? 'Main lagi' : 'Mulai'} <ArrowRight size={17} /></span>
               </button>
               <fieldset className="counting-speech-choice">

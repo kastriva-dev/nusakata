@@ -11,6 +11,7 @@ export interface Question {
   display: string;
   visual?: string;
   spoken: string;
+  spokenPrompt?: string;
   options: AnswerOption[];
   correct: number;
 }
@@ -129,12 +130,17 @@ const BANK: Record<GameMode, Question[]> = {
   hitung: [
     { prompt: "Ada berapa apel?", display: "🍎 🍎 🍎", spoken: "Hitung apelnya. Satu, dua, tiga.", options: [text("2"), text("3"), text("4")], correct: 1 },
     { prompt: "Ada berapa bintang?", display: "⭐ ⭐ ⭐ ⭐ ⭐", spoken: "Hitung bintangnya. Ada lima bintang.", options: [text("4"), text("5"), text("6")], correct: 1 },
-    { prompt: "Berapa hasilnya?", display: "2 + 1", visual: "🍊🍊  +  🍊", spoken: "Dua ditambah satu sama dengan tiga.", options: [text("2"), text("3"), text("4")], correct: 1 },
+    { prompt: "Berapa hasilnya?", display: "2 + 1", visual: "🍊🍊  +  🍊", spoken: "Dua ditambah satu sama dengan tiga.", spokenPrompt: "Dua ditambah satu. Berapa hasilnya?", options: [text("2"), text("3"), text("4")], correct: 1 },
     { prompt: "Ada berapa balon?", display: "🎈 🎈 🎈 🎈", spoken: "Hitung balonnya. Ada empat balon.", options: [text("3"), text("4"), text("5")], correct: 1 },
-    { prompt: "Berapa hasilnya?", display: "3 + 2", visual: "🔵🔵🔵  +  🔵🔵", spoken: "Tiga ditambah dua sama dengan lima.", options: [text("4"), text("5"), text("6")], correct: 1 },
+    { prompt: "Berapa hasilnya?", display: "3 + 2", visual: "🔵🔵🔵  +  🔵🔵", spoken: "Tiga ditambah dua sama dengan lima.", spokenPrompt: "Tiga ditambah dua. Berapa hasilnya?", options: [text("4"), text("5"), text("6")], correct: 1 },
     { prompt: "Ada berapa bunga?", display: "🌼 🌼", spoken: "Hitung bunganya. Ada dua bunga.", options: [text("1"), text("2"), text("3")], correct: 1 },
-    { prompt: "Berapa hasilnya?", display: "4 + 2", visual: "🟢🟢🟢🟢  +  🟢🟢", spoken: "Empat ditambah dua sama dengan enam.", options: [text("5"), text("6"), text("7")], correct: 1 },
+    { prompt: "Berapa hasilnya?", display: "4 + 2", visual: "🟢🟢🟢🟢  +  🟢🟢", spoken: "Empat ditambah dua sama dengan enam.", spokenPrompt: "Empat ditambah dua. Berapa hasilnya?", options: [text("5"), text("6"), text("7")], correct: 1 },
     { prompt: "Ada berapa ikan?", display: "🐟 🐟 🐟 🐟 🐟 🐟", spoken: "Hitung ikannya. Ada enam ikan.", options: [text("5"), text("6"), text("7")], correct: 1 },
+    { prompt: "Berapa hasil pengurangan ini?", display: "5 − 2", visual: "🍊🍊🍊🍊🍊  −  🍊🍊", spoken: "Lima dikurangi dua sama dengan tiga.", spokenPrompt: "Lima dikurangi dua. Berapa hasilnya?", options: [text("2"), text("3"), text("4")], correct: 1 },
+    { prompt: "Berapa hasil pengurangan ini?", display: "4 − 1", visual: "🍎🍎🍎🍎  −  🍎", spoken: "Empat dikurangi satu sama dengan tiga.", spokenPrompt: "Empat dikurangi satu. Berapa hasilnya?", options: [text("3"), text("2"), text("4")], correct: 0 },
+    { prompt: "Berapa hasil pengurangan ini?", display: "6 − 3", visual: "⭐ ⭐ ⭐ ⭐ ⭐ ⭐  −  ⭐ ⭐ ⭐", spoken: "Enam dikurangi tiga sama dengan tiga.", spokenPrompt: "Enam dikurangi tiga. Berapa hasilnya?", options: [text("4"), text("3"), text("2")], correct: 1 },
+    { prompt: "Berapa hasil pengurangan ini?", display: "5 − 4", visual: "🎈🎈🎈🎈🎈  −  🎈🎈🎈🎈", spoken: "Lima dikurangi empat sama dengan satu.", spokenPrompt: "Lima dikurangi empat. Berapa hasilnya?", options: [text("0"), text("1"), text("2")], correct: 1 },
+    { prompt: "Berapa hasil pengurangan ini?", display: "7 − 2", visual: "🐟🐟🐟🐟🐟🐟🐟  −  🐟🐟", spoken: "Tujuh dikurangi dua sama dengan lima.", spokenPrompt: "Tujuh dikurangi dua. Berapa hasilnya?", options: [text("4"), text("5"), text("6")], correct: 1 },
   ],
 };
 
@@ -230,7 +236,7 @@ export const LESSONS: Lesson[] = [
 ];
 
 export const COUNTING_LEVEL = LESSONS.length + 1;
-export const COUNTING_LESSON = makeLesson(COUNTING_LEVEL, "hitung", "Pulau Berhitung", "Angka, jumlah, dan penjumlahan", BANK.hitung);
+export const COUNTING_LESSON = makeLesson(COUNTING_LEVEL, "hitung", "Pulau Berhitung", "Angka, penjumlahan, dan pengurangan", BANK.hitung);
 
 export function getLesson(level: number): Lesson {
   if (level === COUNTING_LEVEL) return COUNTING_LESSON;

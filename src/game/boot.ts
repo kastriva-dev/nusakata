@@ -77,7 +77,7 @@ export function startGame(canvas: HTMLCanvasElement, onSnapshot: (snapshot: Game
 
   const speakCurrentQuestion = () => {
     const text = snapshot.mode === "hitung" && !getCountingAnswerReadPreference()
-      ? snapshot.question.prompt
+      ? snapshot.question.spokenPrompt ?? snapshot.question.prompt
       : snapshot.question.spoken;
     speak(text);
   };
