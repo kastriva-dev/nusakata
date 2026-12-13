@@ -165,11 +165,11 @@ const letterLesson = (index: number): Lesson => {
   const upperOptions = [distractors[1], upper, distractors[0]];
   const pick = (labels: string[], answer: string) => ({ options: labels.map(text), correct: labels.indexOf(answer) });
   const questions: Question[] = [
-    { prompt: "Nama huruf apakah ini?", display: upper, spoken: `Ini huruf ${upper}.`, ...pick([distractors[0], upper, distractors[1]], upper) },
-    { prompt: "Cari pasangan huruf kecilnya!", display: upper, spoken: `Huruf besar ${upper}. Cari huruf kecil ${lower}.`, ...pick([lowerOptions[0], lower, lowerOptions[2]], lower) },
-    { prompt: "Cari pasangan huruf besarnya!", display: lower, spoken: `Huruf kecil ${lower}. Cari huruf besar ${upper}.`, ...pick([upperOptions[0], upper, upperOptions[2]], upper) },
-    { prompt: `Kata ${word.toUpperCase()} dimulai dengan huruf apa?`, display: word.toUpperCase(), visual: emoji, spoken: `${word}. Kata ${word} dimulai dengan huruf ${upper}.`, ...pick([distractors[1], upper, distractors[0]], upper) },
-    { prompt: "Huruf apa yang kamu dengar?", display: `${upper}  ${lower}`, spoken: `Bunyi nama huruf ini ${upper}.`, ...pick([distractors[0], upper, distractors[1]], upper) },
+    { prompt: "Nama huruf apakah ini?", display: upper, spoken: `Nama huruf apakah ini? ${upper}.`, ...pick([distractors[0], upper, distractors[1]], upper) },
+    { prompt: "Cari pasangan huruf kecilnya!", display: upper, spoken: `Cari pasangan huruf kecilnya! Huruf besar ${upper}.`, ...pick([lowerOptions[0], lower, lowerOptions[2]], lower) },
+    { prompt: "Cari pasangan huruf besarnya!", display: lower, spoken: `Cari pasangan huruf besarnya! Huruf kecil ${lower}.`, ...pick([upperOptions[0], upper, upperOptions[2]], upper) },
+    { prompt: `Kata ${word.toUpperCase()} dimulai dengan huruf apa?`, display: word.toUpperCase(), visual: emoji, spoken: `Kata ${word.toUpperCase()} dimulai dengan huruf apa? ${word}.`, ...pick([distractors[1], upper, distractors[0]], upper) },
+    { prompt: "Huruf apa yang kamu dengar?", display: `${upper}  ${lower}`, spoken: `Huruf apa yang kamu dengar? ${upper}, ${lower}.`, ...pick([distractors[0], upper, distractors[1]], upper) },
   ];
   return { level: index + 1, mode: "huruf", title: `Huruf ${upper}`, focus: `${upper} seperti ${word}`, questions };
 };
